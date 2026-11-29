@@ -231,7 +231,11 @@ class RunHeartRateMode(
                     synchronized(lock) { active = false; epoch++ }
                     // Only a run is ended here. If the lifting session's exercise has taken the
                     // slot (or it cannot be told), ending "the exercise" would end the wrong one.
-                    if (runCatching { exercise.trackedStatus() }.getOrNull() == ExerciseClientLike.Tracked.OWNED_RUN) {
+                    // A status read that fails is asked once more: skipping the end leaves the run's
+                    // exercise measuring until the next launch's orphan check finds it.
+                    val tracked = runCatching { exercise.trackedStatus() }.getOrNull()
+                        ?: runCatching { exercise.trackedStatus() }.getOrNull()
+                    if (tracked == ExerciseClientLike.Tracked.OWNED_RUN) {
                         runCatching { exercise.end() }
                     }
                 }

@@ -39,6 +39,8 @@ class RunHeartRateModeTest {
         var ends = 0
         var liftingEnded = 0                 // ends that landed on a lifting exercise
         var statusChecks = 0
+        /** How many status reads throw before one answers, as Health Services can. */
+        var statusFailures = 0
         var onReadings: ((List<Sample>) -> Unit)? = null
         var onEnded: (() -> Unit)? = null
         var onRegistrationFailed: (() -> Unit)? = null
@@ -49,6 +51,7 @@ class RunHeartRateModeTest {
 
         override suspend fun trackedStatus(): ExerciseClientLike.Tracked {
             statusChecks++
+            if (statusFailures > 0) { statusFailures--; throw IllegalStateException("status unavailable") }
             return when (slot) {
                 Slot.NONE -> ExerciseClientLike.Tracked.NONE
                 Slot.RUN -> ExerciseClientLike.Tracked.OWNED_RUN
@@ -258,6 +261,25 @@ class RunHeartRateModeTest {
         runCurrent()
         assertEquals(1, h.exercise.starts)
         h.mode.stop(); runCurrent()
+    }
+
+    @Test fun `a status read that fails once at stop is asked again, and the run is ended`() = runTest {
+        val h = Harness(this)
+        h.mode.start(); runCurrent()
+        h.exercise.statusFailures = 1
+        h.mode.stop(); runCurrent()
+        assertEquals(1, h.exercise.ends)
+        assertFalse(h.mode.isRunning)
+    }
+
+    @Test fun `a status that cannot be read twice ends nothing, which may not be the run`() = runTest {
+        val h = Harness(this)
+        h.mode.start(); runCurrent()
+        h.exercise.statusFailures = 2
+        h.mode.stop(); runCurrent()
+        assertEquals(0, h.exercise.ends)
+        assertEquals(0, h.exercise.liftingEnded)
+        assertFalse(h.mode.isRunning)
     }
 
     @Test fun `stop is idempotent`() = runTest {
