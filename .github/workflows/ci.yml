@@ -32,6 +32,17 @@ jobs:
       # Caches ~/.gradle and validates the wrapper jar checksum.
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
+      # Robolectric downloads its Android jars from Maven at test time, into
+      # ~/.m2, with no retry: one dropped connection failed every test class.
+      # Keep them between runs. An older cache still holds the same jars after
+      # a version bump elsewhere in the catalog, so restore it when the key misses.
+      - name: Cache Robolectric's Android jars
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('**/libs.versions.toml') }}
+          restore-keys: robolectric-${{ runner.os }}-
+
       - name: Unit tests
         run: ./gradlew :liftkit:test :wear:testDebugUnitTest --rerun
 
