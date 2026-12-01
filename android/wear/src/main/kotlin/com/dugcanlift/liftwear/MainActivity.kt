@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
                             onLog = { nav.navigate(Routes.SEARCH) },
                             onExport = { nav.navigate(Routes.EXPORT) },
                             onPhone = { nav.navigate(Routes.PHONE) },
+                            onShopping = { nav.navigate(Routes.SHOPPING) },
                             onStartPlan = { if (container.session.startPlanned()) nav.navigate(Routes.SESSION) },
                             onResume = {
                                 // A free-entry session has no Now page to resume onto, so it resumes
@@ -56,6 +57,7 @@ class MainActivity : ComponentActivity() {
                     composable(Routes.AMOUNT) { AmountScreen(draft) { nav.navigate(Routes.MEAL) } }
                     composable(Routes.MEAL) { MealScreen(draft, container.log) { nav.popBackStack(Routes.HOME, inclusive = false) } }
                     composable(Routes.EXPORT) { ExportScreen(container.log) { nav.popBackStack() } }
+                    composable(Routes.SHOPPING) { ShoppingScreen(container.shopping, container::toggleShopping) }
                     composable(Routes.PHONE) { PhoneLinkScreen(container.phoneLink, container.linkStore) { nav.popBackStack() } }
 
                     // ---- the guided session ----------------------------------------------------

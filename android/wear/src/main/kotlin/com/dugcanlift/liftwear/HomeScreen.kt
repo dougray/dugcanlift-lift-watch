@@ -31,6 +31,7 @@ import com.dugcanlift.liftkit.totalSetCount
     onLog: () -> Unit,
     onExport: () -> Unit,
     onPhone: () -> Unit,
+    onShopping: () -> Unit,
     onStartPlan: () -> Unit,
     onResume: () -> Unit,
     onFreeWorkout: () -> Unit,
@@ -119,6 +120,9 @@ import com.dugcanlift.liftkit.totalSetCount
             }
 
             item { Chip(onClick = onLog, label = { Text("Log food") }, colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.fillMaxWidth()) }
+            // The phone's shopping list (LIFT Link version 6), offered whether or not one has arrived:
+            // the screen says how to get it.
+            item { Chip(onClick = onShopping, label = { Text(SHOPPING) }, colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.fillMaxWidth()) }
             // "Nothing logged yet" means exactly that: since 2026-09-13 nothing is hidden by age,
             // so a non-empty log always has something to export.
             item { Chip(onClick = onExport, label = { Text("Export logged foods") },

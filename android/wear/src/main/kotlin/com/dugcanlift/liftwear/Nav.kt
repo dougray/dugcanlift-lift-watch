@@ -5,6 +5,7 @@ import com.dugcanlift.liftkit.*
 object Routes {
     const val HOME = "home"; const val SEARCH = "search"; const val AMOUNT = "amount"
     const val MEAL = "meal"; const val EXPORT = "export"; const val PHONE = "phone"
+    const val SHOPPING = "shopping"
     /** The guided session's own pages. [LOG_SET] takes the draft exercise's id. */
     const val SESSION = "session"; const val LOG_SET = "logset"; const val REST = "rest"
     const val EXERCISES = "exercises"; const val ADD_EXERCISE = "addexercise"; const val SUMMARY = "summary"
