@@ -33,6 +33,14 @@
 # bytes were worked out by hand and checked with a separate implementation (a Python CRC-16/CCITT-FALSE,
 # which also reproduces `frame.planRequestV4`) from LINK-PROTOCOL.md "Version 5": 142 bpm is 008e, and
 # 1762800000 seconds is 69123180, both big-endian like the 8-byte header.
+#
+# Version 6 added the shopping list on the watch -- SHOPPING_LIST_PUSHED (0x14) from the phone and
+# SHOPPING_TICK (0x24) from the watch -- and changed no payload that existed, so every line above is
+# unchanged. The lines added for version 6 are `frame.helloV6` (a version-6 phone's HELLO, offering
+# 1..6 and still framed at version 1), `frame.planRequestV6`, `shopping.list`, `shopping.listWithNote`,
+# `shopping.tick` and `frame.shoppingTick`. Their bytes were derived from LINK-PROTOCOL.md "Version 6"
+# by a separate implementation (Python, with its own CRC-16/CCITT-FALSE, which also reproduces
+# `frame.planRequestV5` and `frame.runHeartRate`), not taken from the encoder they exist to police.
 
 frame.planRequest 0111030000007e67
 frame.planRequestV2 021103000000b087
@@ -43,6 +51,12 @@ frame.runHeartRateStart 0512030000009614
 frame.runHeartRateStop 0513030000003c45
 frame.runHeartRate 0522030000065d89008e69123180
 runHeartRate 008e69123180
+frame.planRequestV6 061103000000b626
+frame.helloV6 010103000014ca100106000007506978656c20380102030405060708
+frame.shoppingTick 06240300000d331700066761726c6963016b0d65bd
+shopping.list 6b0d654002000770726f64756365000750726f647563650300066761726c696300066761726c696300083320636c6f7665730000096a616c617065c3b16f00096a616c617065c3b16f00013201002a61646465643a34633164396532612d386233662d346636652d613164302d35653762396332663361383100064c656d6f6e73000000000663616e6e6564000f43616e6e65642026206a617272656401000c636f636f6e7574206d696c6b000c636f636f6e7574206d696c6b0005312063616e01
+shopping.listWithNote 6b0d657c0100056461697279000c446169727920262065676773020004656767730004656767730002313202000a667265652072616e6765002a61646465643a37663065336236632d326439312d346135382d623765342d306336613166396432653533000c477265656b20796f67757274000003000b7468652062696720747562
+shopping.tick 00066761726c6963016b0d65bd
 hello 0101000007506978656c20380102030405060708
 helloAck 010101000d47616c61787920576174636836fffefdfcfbfaf9f8
 plan.sides 002439623164376635612d336334322d346531382d396136302d3764326335653866316230330000000400044c65677301000001000b53706c697420537175617408000202000812000801

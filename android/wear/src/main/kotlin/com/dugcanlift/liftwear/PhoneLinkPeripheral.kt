@@ -99,6 +99,12 @@ class PhoneLinkPeripheral(context: Context, private val store: PhoneLinkStore) {
      */
     var runMode: RunHeartRateMode? = null
 
+    /**
+     * Where a pushed shopping list goes (version 6): the app's [ShoppingStore], which keeps it on the
+     * watch so the list is there when the phone is not. Null leaves the message heard and ignored.
+     */
+    var onShoppingList: ((ShoppingSnapshot) -> Unit)? = null
+
     /** Called when the link reaches READY, so whatever is owed can be offered again. */
     var onReady: (() -> Unit)? = null
 
@@ -203,6 +209,17 @@ class PhoneLinkPeripheral(context: Context, private val store: PhoneLinkStore) {
         runCatching {
             current.reportRunHeartRate(RunHeartRate(bpm, atEpochSec))?.let(::queue)
         }
+    }
+
+    /**
+     * One shopping tick for the phone. Returns whether it was handed to the radio: false when there is
+     * no link, or the phone settled below version 6 and has never heard of the message, and the
+     * caller keeps the tick to offer again on the next settle.
+     */
+    fun sendShoppingTick(tick: ShoppingTick): Boolean {
+        val current = session ?: return false
+        if (current.state != LinkState.READY || !current.supportsShoppingList) return false
+        return runCatching { current.sendShoppingTick(tick)?.let(::queue) != null }.getOrDefault(false)
     }
 
     /** Asks the phone to push today's plan. It answers with a PLAN_PUSHED when it has one. */
@@ -399,6 +416,7 @@ class PhoneLinkPeripheral(context: Context, private val store: PhoneLinkStore) {
                         onSessionAcknowledged?.invoke(event.ack.id)
                     }
                 }
+                is LinkEvent.ShoppingListReceived -> onShoppingList?.invoke(event.snapshot)
                 LinkEvent.RunHeartRateStartRequested -> runMode?.start()
                 LinkEvent.RunHeartRateStopRequested -> runMode?.stop()
                 is LinkEvent.Failed -> {
@@ -407,10 +425,11 @@ class PhoneLinkPeripheral(context: Context, private val store: PhoneLinkStore) {
                     disconnectPeer()
                 }
                 // A phone must not be able to make the watch act on one of these: SET_LOGGED,
-                // SESSION_FINISHED and PLAN_REQUEST all travel watch to phone, and a refusal of one
-                // message is worth a log rather than a teardown.
+                // SESSION_FINISHED, PLAN_REQUEST and SHOPPING_TICK all travel watch to phone, and a
+                // refusal of one message is worth a log rather than a teardown.
                 is LinkEvent.Refused, is LinkEvent.SetLogged, is LinkEvent.RunHeartRateReceived,
-                is LinkEvent.SessionFinished, LinkEvent.PlanRequested -> Unit
+                is LinkEvent.SessionFinished, LinkEvent.PlanRequested,
+                is LinkEvent.ShoppingTickReceived -> Unit
             }
         }
     }

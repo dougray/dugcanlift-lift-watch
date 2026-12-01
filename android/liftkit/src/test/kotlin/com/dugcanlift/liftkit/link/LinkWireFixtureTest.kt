@@ -47,6 +47,7 @@ class LinkWireFixtureTest {
         assertBytes("frame.planRequestV3", planRequest(LinkProtocol.VERSION_WITH_SET_TYPES))
         assertBytes("frame.planRequestV4", planRequest(LinkProtocol.VERSION_WITH_HEART_RATE))
         assertBytes("frame.planRequestV5", planRequest(LinkProtocol.VERSION_WITH_RUN_HEART_RATE))
+        assertBytes("frame.planRequestV6", planRequest(LinkProtocol.VERSION_WITH_SHOPPING_LIST))
     }
 
     @Test fun `the version 5 messages frame to the fixture's bytes`() {
@@ -59,6 +60,33 @@ class LinkWireFixtureTest {
         assertBytes("frame.runHeartRateStart", frame(MessageType.RUN_HR_START))
         assertBytes("frame.runHeartRateStop", frame(MessageType.RUN_HR_STOP))
         assertBytes("frame.runHeartRate", frame(MessageType.RUN_HR, LinkPayloads.encodeRunHeartRate(LinkFixtures.runHeartRate)))
+    }
+
+    @Test fun `a version 6 phone's HELLO offers 1 to 6 and is still framed at version 1`() {
+        // At MTU 247, so it is one frame; at the 23-byte floor it would be two.
+        fun codec() = LinkCodec().apply { frameBudget = LinkProtocol.frameBudget(LinkProtocol.REQUESTED_MTU) }
+        val hello = LinkMessage(MessageType.HELLO, LinkPayloads.encodeHello(LinkFixtures.helloV6))
+        assertBytes("frame.helloV6", codec().frames(hello).single())
+        // And it is what this build's own session opens with.
+        val opened = LinkSession(LinkRole.CENTRAL, "Pixel 8", LinkFixtures.nonce).start().send.single()
+        assertBytes("frame.helloV6", codec().frames(opened).single())
+    }
+
+    @Test fun `the version 6 messages encode to the fixture's bytes and decode back`() {
+        assertBytes("shopping.list", LinkPayloads.encodeShoppingList(LinkFixtures.shoppingList))
+        assertBytes("shopping.listWithNote", LinkPayloads.encodeShoppingList(LinkFixtures.shoppingListWithNote))
+        assertBytes("shopping.tick", LinkPayloads.encodeShoppingTick(LinkFixtures.shoppingTick))
+        assertEquals(LinkFixtures.shoppingList, LinkPayloads.decodeShoppingList(fixture.getValue("shopping.list")))
+        assertEquals(
+            LinkFixtures.shoppingListWithNote,
+            LinkPayloads.decodeShoppingList(fixture.getValue("shopping.listWithNote")),
+        )
+        assertEquals(LinkFixtures.shoppingTick, LinkPayloads.decodeShoppingTick(fixture.getValue("shopping.tick")))
+        val tick = LinkFrame(
+            LinkProtocol.VERSION_WITH_SHOPPING_LIST, MessageType.SHOPPING_TICK.code,
+            LinkFrame.FLAG_FIRST or LinkFrame.FLAG_LAST, 0, LinkPayloads.encodeShoppingTick(LinkFixtures.shoppingTick),
+        )
+        assertBytes("frame.shoppingTick", LinkFrames.encode(tick))
     }
 
     @Test fun `a run heart rate reading encodes to the fixture's bytes and decodes back`() {

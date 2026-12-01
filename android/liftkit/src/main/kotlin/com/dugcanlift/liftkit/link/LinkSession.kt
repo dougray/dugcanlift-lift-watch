@@ -44,6 +44,12 @@ sealed interface LinkEvent {
     /** Phone only (version 5): one reading from the watch. */
     data class RunHeartRateReceived(val reading: RunHeartRate) : LinkEvent
 
+    /** Watch only (version 6): the phone's shopping list. */
+    data class ShoppingListReceived(val snapshot: ShoppingSnapshot) : LinkEvent
+
+    /** Phone only (version 6): a line ticked or unticked on the watch. */
+    data class ShoppingTickReceived(val tick: ShoppingTick) : LinkEvent
+
     /** The peer refused something while the link stayed up. Worth a log, not a teardown. */
     data class Refused(val error: LinkErrorMessage) : LinkEvent
 
@@ -214,6 +220,28 @@ class LinkSession(
         } else null
     }
 
+    /** Whether this link carries the shopping list: it settled on version 6 or later. */
+    val supportsShoppingList: Boolean get() = !settledBelow(LinkProtocol.VERSION_WITH_SHOPPING_LIST)
+
+    /**
+     * The shopping list for the watch, capped to fit one message, or `null` when the link settled
+     * below version 6 and the watch has never heard of the message. The phone's to send.
+     */
+    fun pushShoppingList(snapshot: ShoppingSnapshot): LinkMessage? {
+        requireReady(LinkRole.CENTRAL, "push a shopping list")
+        return if (supportsShoppingList) {
+            LinkMessage(MessageType.SHOPPING_LIST_PUSHED, LinkPayloads.encodeShoppingList(snapshot))
+        } else null
+    }
+
+    /** One tick for the phone, or `null` below version 6. The watch's to send. */
+    fun sendShoppingTick(tick: ShoppingTick): LinkMessage? {
+        requireReady(LinkRole.PERIPHERAL, "send a shopping tick")
+        return if (supportsShoppingList) {
+            LinkMessage(MessageType.SHOPPING_TICK, LinkPayloads.encodeShoppingTick(tick))
+        } else null
+    }
+
     private fun settledBelow(version: Int): Boolean =
         (negotiatedVersion ?: LinkProtocol.MIN_SUPPORTED_VERSION) < version
 
@@ -241,6 +269,12 @@ class LinkSession(
         MessageType.RUN_HR_START -> data(LinkRole.PERIPHERAL) { LinkEvent.RunHeartRateStartRequested }
         MessageType.RUN_HR_STOP -> data(LinkRole.PERIPHERAL) { LinkEvent.RunHeartRateStopRequested }
         MessageType.RUN_HR -> data(LinkRole.CENTRAL) { LinkEvent.RunHeartRateReceived(LinkPayloads.decodeRunHeartRate(payload)) }
+        MessageType.SHOPPING_LIST_PUSHED -> data(LinkRole.PERIPHERAL) {
+            LinkEvent.ShoppingListReceived(LinkPayloads.decodeShoppingList(payload))
+        }
+        MessageType.SHOPPING_TICK -> data(LinkRole.CENTRAL) {
+            LinkEvent.ShoppingTickReceived(LinkPayloads.decodeShoppingTick(payload))
+        }
         MessageType.ACK -> data(null) { LinkEvent.Acknowledged(LinkPayloads.decodeAck(payload)) }
         MessageType.ERROR -> onError(payload)
     }

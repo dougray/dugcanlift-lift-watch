@@ -31,7 +31,7 @@ object LinkProtocol {
      * politely instead of parsing a later layout as if it were this one. A version bump that
      * changes the header is therefore legal, because no old reader will ever get past byte 0.
      */
-    const val VERSION = 5
+    const val VERSION = 6
     const val MIN_SUPPORTED_VERSION = 1
 
     /**
@@ -89,6 +89,19 @@ object LinkProtocol {
     const val VERSION_WITH_RUN_HEART_RATE = 5
 
     /**
+     * What version 6 added, and nothing else: the shopping list on the watch. Two messages and no
+     * change to any payload that existed -- `SHOPPING_LIST_PUSHED` from the phone (the list the
+     * phone's own Shopping screen shows, by aisle, as a [ShoppingSnapshot]) and `SHOPPING_TICK` from
+     * the watch (one line ticked or unticked, as a [ShoppingTick]). Every earlier fixture line is
+     * unchanged.
+     *
+     * As with version 5, a version-5 build answers either opcode `UNKNOWN_TYPE` with the link left
+     * up, so nothing is stripped: [LinkSession.pushShoppingList] and [LinkSession.sendShoppingTick]
+     * return `null` on a link that settled below 6 ([LinkSession.supportsShoppingList]).
+     */
+    const val VERSION_WITH_SHOPPING_LIST = 6
+
+    /**
      * An [MessageType.ERROR] is always sent at version 1, whatever version the link settled on,
      * for the same reason: version 1 is the one frame shape every build that has ever existed can
      * parse, so a refusal is always legible to the peer being refused.
@@ -141,11 +154,17 @@ enum class MessageType(val code: Int, val since: Int = 1) {
 
     /** Phone → watch, empty: stop measuring (version 5). */
     RUN_HR_STOP(0x13, since = LinkProtocol.VERSION_WITH_RUN_HEART_RATE),
+
+    /** Phone → watch: the shopping list, a [ShoppingSnapshot] (version 6). */
+    SHOPPING_LIST_PUSHED(0x14, since = LinkProtocol.VERSION_WITH_SHOPPING_LIST),
     SET_LOGGED(0x20),
     SESSION_FINISHED(0x21),
 
     /** Watch → phone: one reading, `u16` bpm then `u32` epoch seconds (version 5). */
     RUN_HR(0x22, since = LinkProtocol.VERSION_WITH_RUN_HEART_RATE),
+
+    /** Watch → phone: one line ticked or unticked, a [ShoppingTick] (version 6). */
+    SHOPPING_TICK(0x24, since = LinkProtocol.VERSION_WITH_SHOPPING_LIST),
     ACK(0x30),
     ERROR(0x3F);
 
