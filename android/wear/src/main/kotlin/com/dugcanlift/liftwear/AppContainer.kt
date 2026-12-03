@@ -44,6 +44,33 @@ class AppContainer(context: Context) {
         // A run a killed process left behind is adopted by the next start or ended after a grace period.
         it.checkForOrphan()
     }
+
+    /**
+     * The shopping list the phone pushes (LIFT Link version 6), kept here so it is there when the
+     * phone is not. Ticks made with no link wait in it and are offered on every settle, after the
+     * session outbox; the phone pushes the list again on the same settle, which answers them.
+     */
+    val shopping: ShoppingStore = ShoppingStore(
+        context.getSharedPreferences(ShoppingStore.PREFS, Context.MODE_PRIVATE)
+    ).also { store ->
+        phoneLink.onShoppingList = store::receive
+        val sessionReady = phoneLink.onReady
+        phoneLink.onReady = {
+            sessionReady?.invoke()
+            flushShoppingTicks()
+        }
+    }
+
+    /** The watch's own tick: shown at once, and sent now when there is a link, or on the next settle. */
+    fun toggleShopping(key: String) {
+        val tick = shopping.toggle(key, System.currentTimeMillis() / 1000) ?: return
+        if (phoneLink.sendShoppingTick(tick)) shopping.sent(tick)
+    }
+
+    fun flushShoppingTicks() {
+        shopping.unsent.forEach { tick -> if (phoneLink.sendShoppingTick(tick)) shopping.sent(tick) }
+    }
+
     companion object {
         @Volatile private var instance: AppContainer? = null
         fun get(context: Context) = instance ?: synchronized(this) { instance ?: AppContainer(context.applicationContext).also { instance = it } }

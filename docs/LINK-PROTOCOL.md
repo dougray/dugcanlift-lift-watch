@@ -1,6 +1,6 @@
 # LIFT Link — the Wear OS ↔ LIFT Android channel
 
-Version 5, and it still speaks versions 1 through 4. A direct Bluetooth LE channel between LIFT Android (the phone) and the LIFT Wear OS
+Version 6, and it still speaks versions 1 through 5. A direct Bluetooth LE channel between LIFT Android (the phone) and the LIFT Wear OS
 watch, so the phone can push the day's workout to the wrist and the wrist can send back what was
 actually lifted.
 
@@ -158,9 +158,11 @@ thing, so the Apple and Wear channels stay legible to each other.
 | `0x11` | `PLAN_REQUEST` | watch → phone | `PLAN_REQUEST` |
 | `0x12` | `RUN_HR_START` | phone → watch | — (version 5) |
 | `0x13` | `RUN_HR_STOP` | phone → watch | — (version 5) |
+| `0x14` | `SHOPPING_LIST_PUSHED` | phone → watch | `SHOPPING_LIST_PUSHED` (version 6) |
 | `0x20` | `SET_LOGGED` | watch → phone | `SET_LOGGED` |
 | `0x21` | `SESSION_FINISHED` | watch → phone | `SESSION_FINISHED` |
 | `0x22` | `RUN_HR` | watch → phone | — (version 5) |
+| `0x24` | `SHOPPING_TICK` | watch → phone | `SHOPPING_TICK` (version 6) |
 | `0x30` | `ACK` | either | `WORKOUT_SYNC_ACK` |
 | `0x3F` | `ERROR` | either | — |
 
@@ -365,6 +367,107 @@ must not list a watch that settled below 5 as a source of run heart rate. There 
 because nothing existing grew. `LinkRunHeartRateTest` (shared) pins it, and `fixtures/link-wire.txt`
 gained `runHeartRate`, `frame.runHeartRate`, `frame.runHeartRateStart`, `frame.runHeartRateStop` and
 `frame.planRequestV5`.
+
+### Version 6: the shopping list
+
+Version 6 added two messages and changed no payload that existed, so **every earlier fixture line is
+unchanged** and a version-5 build's bytes are exactly what they were. The watch shows the phone's
+shopping list and ticks it; it never adds, renames or removes a line, and it never carries the aisle
+table. The phone is the only place the list is built (the LIFT superproject's ReciMe plans,
+`2026-11-12-recime-4-watch-shopping-list.md` as amended by `2026-11-30-recime-features.md`).
+
+- **`SHOPPING_LIST_PUSHED` (`0x14`), phone → watch.** Every row the phone's Shopping screen shows,
+  derived from the plan and added by hand, **always grouped by aisle** in the phone's aisle order
+  whatever its "Group by aisle" switch says, with no empty aisle. Sent on every settle of the link and
+  whenever the list, a tick, a note or an added line changes.
+- **`SHOPPING_TICK` (`0x24`), watch → phone.** One line ticked or unticked, and when. The phone applies
+  it as the person's own tick only when it is newer than the phone's own last change to that key, then
+  pushes the list again; a tick for a key no longer on the list is dropped. That rule is the phone's,
+  not the wire's.
+
+```
+SHOPPING_LIST_PUSHED
+  u32  generatedAt        seconds since the epoch, when the phone built it
+  u8   sectionCount
+  per section:
+    str  aisle            produce, meat, dairy, bakery, frozen, canned, pantry, spices, drinks, other
+    str  heading          the phone's words: "Produce", "Canned & jarred", ...
+    u8   lineCount        at least 1: an aisle with nothing in it is not sent
+    per line:
+      str  key            the phone's tick key: a derived line's key, or added:<lowercase id>
+      str  name
+      str  amounts        the text the phone row shows under the name; empty, never absent
+      u8   flags          bit 0 ticked, bit 1 has a note, bits 2-7 reserved and refused
+      str  note           only when bit 1
+
+SHOPPING_TICK
+  str  key                as the snapshot carried it
+  u8   ticked             0 or 1, anything else refused
+  u32  at                 seconds since the epoch
+```
+
+A `str` is the `u16` byte length and UTF-8 every payload here uses, big-endian like every number.
+
+**Caps, so a list always fits one message.** At most **200 lines**; every string at most **80 UTF-8
+bytes**, cut on a code-point boundary and never through a character; and lines come off the end until
+the whole payload is within the 64 KiB reassembly bound (about 130 lines at the very worst, every
+string full and every line with a note; a real list is far under it). `LinkPayloads.encodeShoppingList`
+caps through `ShoppingSnapshot.capped()` itself, so no call site can send an uncapped list. A blank
+note is sent as none, and a line with no key is not sent: the watch could never tick it back. The
+decoder refuses what the encoder never writes: more than 200 lines, an 81-byte string, an aisle with
+no lines, a line with no key, a flagged note that is empty, a reserved flag bit, a trailing byte.
+
+**A cut key is still the line's key.** A derived key longer than 80 bytes reaches the watch cut, and a
+tick names it cut. The phone matches a tick against `ShoppingSnapshot.cap(key)` of each of its own
+keys, the same shared function, so the tick still lands on its line.
+
+**Which snapshot wins.** The watch keeps the newest `generatedAt` it has been sent and ignores one
+strictly older; two pushes inside one second are both newest, and the one that arrives later wins.
+
+Example: `fixtures/link-wire.txt`'s `shopping.listWithNote`, one aisle and two lines with notes:
+
+```
+6b0d657c                         generatedAt 1_796_040_060
+01                               one aisle
+0005 6461697279                  "dairy"
+000c 446169727920262065676773    "Dairy & eggs"
+02                               two lines
+  0004 65676773                  key "eggs"
+  0004 65676773                  name "eggs"
+  0002 3132                      amounts "12"
+  02                             not ticked, has a note
+  000a 667265652072616e6765      note "free range"
+  002a 61646465643a3766…3533     key "added:7f0e3b6c-2d91-4a58-b7e4-0c6a1f9d2e53"
+  000c 477265656b20796f67757274  name "Greek yogurt"
+  0000                           amounts "" (the row shows nothing under the name)
+  03                             ticked, has a note
+  000b 7468652062696720747562    note "the big tub"
+```
+
+And a tick, framed (`frame.shoppingTick`):
+
+```
+SHOPPING_TICK  "garlic" ticked at 1_796_040_125 s
+  0006 6761726c6963    key "garlic"
+  01                   ticked
+  6b0d65bd             1796040125 seconds since the epoch
+frame (version 6, FIRST|LAST, seq 0):  06 24 03 00 00 0d 33 17  00 06 67 61 72 6c 69 63 01 6b 0d 65 bd
+```
+
+**An older peer.** A version-5 build has never heard of `0x14` or `0x24` and answers each with
+`UNKNOWN_TYPE`, leaving the link up. A version-6 build on a link that settled below 6 does the same
+(`MessageType.since`) and **sends neither**: `LinkSession.pushShoppingList` and
+`LinkSession.sendShoppingTick` return `null`, and `LinkSession.supportsShoppingList` says so. A
+version-5 watch simply has no Shopping screen, and a version-6 watch beside a version-5 phone says
+"Open LIFT on your phone to load the list." until the phone is updated. Nothing is stripped, because
+nothing existing grew. `LinkShoppingTest` (shared) pins it, and `fixtures/link-wire.txt` gained
+`frame.helloV6` (a version-6 phone's HELLO, offering 1..6 and still framed at version 1),
+`frame.planRequestV6`, `shopping.list`, `shopping.listWithNote`, `shopping.tick` and
+`frame.shoppingTick`.
+
+**What the watch keeps.** The newest snapshot, on the watch only, so the list is there when the phone
+is not; a tick made with no link is shown at once and sent when the link next settles. Ticks are not
+in any backup, on either end. Nothing about the list goes anywhere but the paired phone.
 
 ### What v1 carries
 

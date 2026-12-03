@@ -346,3 +346,144 @@ data class RunHeartRate(val bpm: Int, val atEpochSec: Long) {
         require(atEpochSec in 0..0xFFFFFFFFL) { "time $atEpochSec does not fit a u32" }
     }
 }
+
+/**
+ * The shopping list as the phone's own Shopping screen shows it (version 6): every row, derived from
+ * the plan and added by hand, **always grouped by aisle** in the aisle order the phone uses, whatever
+ * the phone's "Group by aisle" switch says, and with no empty aisle. The watch shows it and ticks it;
+ * it never adds, renames or removes a line, and it never carries the aisle table -- the headings
+ * arrive here.
+ *
+ * [generatedAtEpochSec] is when the phone built it, in whole seconds. A watch keeps the newest it has
+ * been sent and ignores one strictly older; two pushes in one second are both "newest", and the later
+ * one wins.
+ *
+ * **Capped so it always fits one message:** at most [MAX_LINES] lines, every string at most
+ * [MAX_STRING_BYTES] UTF-8 bytes (cut on a code-point boundary, never mid-character), and the whole
+ * payload within the link's reassembly bound ([LinkCodec.MAX_MESSAGE_BYTES]). [capped] applies all
+ * three, and [LinkPayloads.encodeShoppingList] calls it, so no call site can send an uncapped list.
+ * The phone's own screen is never capped.
+ */
+data class ShoppingSnapshot(val generatedAtEpochSec: Long, val sections: List<Section>) {
+    init {
+        require(generatedAtEpochSec in 0..0xFFFFFFFFL) { "time $generatedAtEpochSec does not fit a u32" }
+    }
+
+    /** One aisle: its id (`produce`, `canned`, ...), its heading as the phone words it, its lines. */
+    data class Section(val aisle: String, val heading: String, val lines: List<Line>)
+
+    /**
+     * One row. [key] is the row's tick key on the phone -- the derived line's key, or
+     * `added:<lowercase id>` for a line added by hand -- and is what a [ShoppingTick] names. [amounts]
+     * is the text the phone's row shows under the name, empty when it shows nothing. [note] is the
+     * phone's note on the line; absent, never blank.
+     */
+    data class Line(
+        val key: String,
+        val name: String,
+        val amounts: String,
+        val ticked: Boolean,
+        val note: String? = null,
+    )
+
+    val lineCount: Int get() = sections.sumOf { it.lines.size }
+
+    /** The phone's plan makes nothing to buy: the watch says so in the phone's own words. */
+    val isEmpty: Boolean get() = sections.all { it.lines.isEmpty() }
+
+    /**
+     * What goes on the wire: the first [MAX_LINES] lines in order, each string [cap]ped, a blank note
+     * as none, a line with no key dropped (the watch could never tick it back), an aisle left with no
+     * lines dropped, and lines taken off the end until the payload fits [MAX_PAYLOAD_BYTES].
+     */
+    fun capped(): ShoppingSnapshot {
+        var budget = MAX_PAYLOAD_BYTES - HEADER_BYTES
+        var lines = 0
+        val out = ArrayList<Section>()
+        sectionLoop@ for (section in sections) {
+            if (out.size == MAX_SECTIONS) break
+            val aisle = cap(section.aisle)
+            val heading = cap(section.heading)
+            val sectionCost = encodedSize(aisle) + encodedSize(heading) + 1
+            val kept = ArrayList<Line>()
+            for (line in section.lines) {
+                if (lines == MAX_LINES) break
+                val key = cap(line.key)
+                if (key.isEmpty()) continue
+                val note = line.note?.takeIf { it.isNotBlank() }?.let(::cap)
+                val c = Line(key, cap(line.name), cap(line.amounts), line.ticked, note)
+                val cost = encodedSize(c.key) + encodedSize(c.name) + encodedSize(c.amounts) + 1 +
+                    (c.note?.let(::encodedSize) ?: 0) + (if (kept.isEmpty()) sectionCost else 0)
+                if (cost > budget) {
+                    if (kept.isNotEmpty()) out += Section(aisle, heading, kept)
+                    break@sectionLoop
+                }
+                budget -= cost
+                kept += c
+                lines++
+            }
+            if (kept.isNotEmpty()) out += Section(aisle, heading, kept)
+            if (lines == MAX_LINES) break
+        }
+        return ShoppingSnapshot(generatedAtEpochSec, out)
+    }
+
+    companion object {
+        const val MAX_LINES = 200
+        const val MAX_STRING_BYTES = 80
+
+        /** The link's reassembly bound: a list that encodes within it always arrives whole. */
+        const val MAX_PAYLOAD_BYTES = LinkCodec.MAX_MESSAGE_BYTES
+
+        /** One count byte per section on the wire, so never more sections than a `u8` holds. */
+        internal const val MAX_SECTIONS = 0xFF
+
+        /** `u32` generatedAt and `u8` section count. */
+        private const val HEADER_BYTES = 5
+
+        private fun encodedSize(text: String): Int = 2 + text.toByteArray(Charsets.UTF_8).size
+
+        /**
+         * [text] cut to at most [MAX_STRING_BYTES] UTF-8 bytes on a code-point boundary. Shared, so
+         * the phone can match a tick for a cut key the way the watch saw it: a tick names
+         * `cap(fullKey)`, and the phone compares its own keys through this same function.
+         */
+        fun cap(text: String): String {
+            if (text.toByteArray(Charsets.UTF_8).size <= MAX_STRING_BYTES) return text
+            val out = StringBuilder()
+            var bytes = 0
+            var i = 0
+            while (i < text.length) {
+                val cp = text.codePointAt(i)
+                val n = when {
+                    cp < 0x80 -> 1
+                    cp < 0x800 -> 2
+                    cp < 0x10000 -> 3
+                    else -> 4
+                }
+                if (bytes + n > MAX_STRING_BYTES) break
+                out.appendCodePoint(cp)
+                bytes += n
+                i += Character.charCount(cp)
+            }
+            return out.toString()
+        }
+    }
+}
+
+/**
+ * One line ticked or unticked on the watch (version 6): the line's [key] as the snapshot carried it,
+ * the new state, and when, in whole seconds since the epoch. The phone applies it as the person's own
+ * tick only when [atEpochSec] is newer than its own last change to that key, then pushes the list
+ * again; a tick for a key no longer on the list is dropped. That rule is the phone's, not this
+ * package's.
+ */
+data class ShoppingTick(val key: String, val ticked: Boolean, val atEpochSec: Long) {
+    init {
+        require(key.isNotEmpty()) { "a tick names a line" }
+        require(key.toByteArray(Charsets.UTF_8).size <= ShoppingSnapshot.MAX_STRING_BYTES) {
+            "key of more than ${ShoppingSnapshot.MAX_STRING_BYTES} bytes: cap it as the snapshot did"
+        }
+        require(atEpochSec in 0..0xFFFFFFFFL) { "time $atEpochSec does not fit a u32" }
+    }
+}
