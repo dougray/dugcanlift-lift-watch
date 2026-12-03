@@ -1,6 +1,7 @@
 package com.dugcanlift.liftwear
 
 import android.content.Context
+import com.dugcanlift.liftkit.EffortScale
 import com.dugcanlift.liftkit.SessionOutbox
 import com.dugcanlift.liftkit.SessionSnapshot
 import com.dugcanlift.liftkit.StoredPlan
@@ -10,7 +11,8 @@ import com.dugcanlift.liftkit.link.Plan
 
 /**
  * Everything about lifting that has to outlive the process: the plan the phone pushed, the session in
- * progress, the finished sessions the phone has not acknowledged, and which unit the lifter reads.
+ * progress, the finished sessions the phone has not acknowledged, and which unit and effort scale the
+ * lifter reads.
  *
  * SharedPreferences, for the reason [PrefsLogStorage] and [PhoneLinkStore] use it: short values, no
  * dependency, and `allowBackup="false"` like everything else here. The **decoding** lives in
@@ -82,10 +84,20 @@ class SessionStore(context: Context) {
         get() = WeightUnit.from(prefs.getString(KEY_UNIT, null))
         set(value) { prefs.edit().putString(KEY_UNIT, value.name).apply() }
 
+    /**
+     * RPE until the lifter turns on "Show effort as RIR" on the home screen. The watch's own setting:
+     * the phone's is not sent over LIFT Link, and nothing logged or sent changes with it -- every set
+     * still carries RPE. Stored by [EffortScale.id]; anything unreadable is RPE.
+     */
+    var effort: EffortScale
+        get() = EffortScale.fromId(prefs.getString(KEY_EFFORT, null)) ?: EffortScale.RPE
+        set(value) { prefs.edit().putString(KEY_EFFORT, value.id).apply() }
+
     private companion object {
         const val KEY_PLAN = "pushed_plan"
         const val KEY_SESSION = "session_in_progress"
         const val KEY_OUTBOX = "session_outbox"
         const val KEY_UNIT = "weight_unit"
+        const val KEY_EFFORT = "effort_scale"
     }
 }

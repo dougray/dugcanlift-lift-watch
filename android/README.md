@@ -125,6 +125,17 @@ and the prescription formatting. `:wear` lays them out and owns the radio.
   The set list on Log set reads "max 142 bpm" in muted text and Summary reads
   "Heart rate: average 118 · max 156 bpm", each only when there is one. Both
   travel home on LIFT Link version 4, which a version-3 phone receives without.
+- **Effort as RIR, the watch's own setting.** "Show effort as RIR" on the home
+  screen (off by default, with the spec's footer under it) is stored on the
+  watch (`SessionStore.effort`); LIFT Link carries no setting, so the phone's
+  toggle does not reach here and the protocol is unchanged. Every place the
+  watch prints effort goes through `Effort`, a port of dugcanlift-kit-android's
+  checked against the kit's `fixtures/effort-cases.json` (copied with its
+  `.sha256`, never edited): the caption reads "RIR 2" for RPE 8, a set reads
+  "135 x 5 RIR 2.5", and the Log set stepper is labeled RIR and reads 4 to 0.
+  **It still holds and logs RPE 6 to 10** (`EffortStepper`): plus raises the
+  number on screen, so under RIR plus is half a point less RPE, and minus past
+  the smallest number shown is the dash. Nothing stored or sent changes.
 
 **Known gaps**, deliberately: nothing holds the link through a screen-off session
 (that wants a `connectedDevice` foreground service, which is its own change with

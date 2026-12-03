@@ -54,8 +54,6 @@ object PlanFormat {
     /** Trailing ".0" is noise on a wrist; a real half-kilo is not. */
     fun weight(kilograms: Double, unit: WeightUnit): String = trimmed(unit.fromKilograms(kilograms))
 
-    fun rpe(value: Double): String = trimmed(value)
-
     private fun trimmed(value: Double): String {
         val rounded = Math.round(value * 10.0) / 10.0
         return if (rounded == Math.rint(rounded)) rounded.toInt().toString() else "%.1f".format(rounded)
@@ -88,15 +86,21 @@ fun PrescribedSet.headline(unit: WeightUnit, side: LogSide? = null): String {
 }
 
 /**
- * Everything the set prescribes, RPE included: "185 x 5 @8", "30 x 8 @8 · L" with a side, and
- * "30 x 8 @8 · L drop" with a set type — side then kind, LIFT Android's and Coach web's order.
+ * Everything the set prescribes, effort included: "185 x 5 @8", "30 x 8 @8 · L" with a side, and
+ * "30 x 8 @8 · L drop" with a set type — side then kind, LIFT Android's and Coach web's order. Under
+ * RIR the effort reads "30 x 8 RIR 2 · L" ([Effort.inline]); the set's RPE is untouched.
  *
  * [kind] is the caller's, like [side], because whether a set is a drop is a fact about its place in
  * the exercise ([GuidedSession.currentKind]), not about the numbers: the first set never is.
  */
-fun PrescribedSet.summary(unit: WeightUnit, side: LogSide? = null, kind: SetKind? = null): String {
+fun PrescribedSet.summary(
+    unit: WeightUnit,
+    side: LogSide? = null,
+    kind: SetKind? = null,
+    scale: EffortScale = EffortScale.RPE,
+): String {
     var text = headline(unit)
-    if (rpe != null) text += " @${PlanFormat.rpe(rpe)}"
+    if (rpe != null) text += " ${Effort.inline(rpe, scale)}"
     if (side != null) text += " · ${side.shortLabel}"
     text += SetTypeLabels.suffix(kind)
     return text
@@ -106,24 +110,24 @@ fun PrescribedSet.summary(unit: WeightUnit, side: LogSide? = null, kind: SetKind
 val PrescribedSet.isEmpty: Boolean get() = weightKg == null && reps == null && rpe == null
 
 /**
- * "185x5 @8" — the reference line under the prescription. `null` when the record holds no numbers
+ * "185x5 @8", or "185x5 RIR 2" — the reference line under the prescription. `null` when the record holds no numbers
  * worth showing, so the caller shows nothing at all rather than a dash pretending to be history.
  */
-fun LastPerformed.summary(unit: WeightUnit): String? {
+fun LastPerformed.summary(unit: WeightUnit, scale: EffortScale = EffortScale.RPE): String? {
     var text = when {
         weightKg != null && reps != null -> "${PlanFormat.weight(weightKg, unit)}x$reps"
         weightKg != null -> "${PlanFormat.weight(weightKg, unit)} ${unit.abbreviation}"
         reps != null -> "$reps reps"
         else -> return null
     }
-    if (rpe != null) text += " @${PlanFormat.rpe(rpe)}"
+    if (rpe != null) text += " ${Effort.inline(rpe, scale)}"
     return text
 }
 
-/** "325 x 5 @7.5", and "30 x 8 @8 · L" for a set done on one side. */
-fun DraftSet.display(unit: WeightUnit): String {
+/** "325 x 5 @7.5" ("325 x 5 RIR 2.5" under RIR), and "30 x 8 @8 · L" for a set done on one side. */
+fun DraftSet.display(unit: WeightUnit, scale: EffortScale = EffortScale.RPE): String {
     var text = "${PlanFormat.weight(weightKg, unit)} x $reps"
-    if (rpe != null) text += " @${PlanFormat.rpe(rpe)}"
+    if (rpe != null) text += " ${Effort.inline(rpe, scale)}"
     side?.let { text += " · ${it.shortLabel}" }
     return text
 }

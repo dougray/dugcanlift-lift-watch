@@ -10,6 +10,7 @@ import androidx.wear.compose.material.*
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.dugcanlift.liftkit.EffortScale
 import com.dugcanlift.liftkit.StandaloneFoodLog
 import com.dugcanlift.liftkit.displayName
 import com.dugcanlift.liftkit.totalSetCount
@@ -43,6 +44,7 @@ import com.dugcanlift.liftkit.totalSetCount
     var corrupted by remember { mutableStateOf(log.quarantineDiscardedCount) }
     var plan by remember { mutableStateOf(session.todaysPlan()) }
     val draft by session.draft.collectAsState()
+    val effort by session.effort.collectAsState()
     // A plan arrives over the radio while this screen is the one showing -- that is the whole point
     // of "Send today's workout" on the phone -- so it must appear here without the lifter having to
     // navigate away and back. The ON_RESUME refresh below still covers a plan that landed while some
@@ -136,9 +138,36 @@ import com.dugcanlift.liftkit.totalSetCount
             item { Chip(onClick = onPhone, label = { Text("Phone") },
                         secondaryLabel = { Text(linkStore.pairedName ?: "Not paired") },
                         colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.fillMaxWidth()) }
+            // The watch's own setting, as the spec gives it: LIFT Link carries no setting, so the
+            // phone's toggle does not reach here. Display only -- every set still logs RPE.
+            item {
+                ToggleChip(
+                    checked = effort == EffortScale.RIR,
+                    onCheckedChange = { on -> session.setEffort(if (on) EffortScale.RIR else EffortScale.RPE) },
+                    label = { Text(EFFORT_TOGGLE, maxLines = 2) },
+                    toggleControl = { Switch(checked = effort == EffortScale.RIR) },
+                    colors = ToggleChipDefaults.toggleChipColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            item { SettingFooter(EFFORT_FOOTER) }
             if (corrupted > 0) item { Text("$corrupted corrupted log${if (corrupted == 1) "" else "s"} could not be recovered", color = DclColors.Muted) }
         }
     }
+}
+
+/** Settings → Training's words in the spec (item 27), word for word. */
+internal const val EFFORT_TOGGLE = "Show effort as RIR"
+internal const val EFFORT_FOOTER = "RIR is reps in reserve: how many more you could have done. LIFT shows it as " +
+    "10 − RPE and still saves RPE, so your log and your coach read the same."
+
+@Composable private fun SettingFooter(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.caption3,
+        color = DclColors.Muted,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+    )
 }
 
 @Composable private fun PlanFooter(text: String) {

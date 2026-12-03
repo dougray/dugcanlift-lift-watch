@@ -84,8 +84,8 @@ class PlanDisplayTest {
         assertEquals("185", PlanFormat.weight(83.915, lb))
         assertEquals("82.5", PlanFormat.weight(82.5, kg))
         assertEquals("100", PlanFormat.weight(100.0, kg))
-        assertEquals("8", PlanFormat.rpe(8.0))
-        assertEquals("8.5", PlanFormat.rpe(8.5))
+        assertEquals("8", Effort.text(8.0, EffortScale.RPE))
+        assertEquals("8.5", Effort.text(8.5, EffortScale.RPE))
     }
 
     // ---- last performed -----------------------------------------------------------------------
