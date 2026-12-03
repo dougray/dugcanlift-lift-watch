@@ -55,6 +55,13 @@ android {
         }
     }
     testOptions { unitTests.isIncludeAndroidResources = true }
+    // The dependency list AGP embeds in an APK is encrypted with a Google key, so
+    // F-Droid and IzzyOnDroid can't read it and reject it. Play still gets it in
+    // the App Bundle.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = true
+    }
 }
 kotlin { jvmToolchain(17) }
 // liftkit's captured-export fixtures live in its own test resources, which aren't on :wear's test
