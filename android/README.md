@@ -143,6 +143,22 @@ its own battery measurement), and Guava rides in behind Health Services with
 `isMinifyEnabled = false` on release, which costs about 5 MB of APK — enabling R8
 for release is worth doing on its own, with a device test.
 
+## The shopping list
+
+LIFT Link version 6 brings the phone's shopping list to the wrist: Home's **Shopping** chip opens it,
+an aisle heading over each section and one line per item with its amounts (and the phone's note)
+under the name. The phone builds the list, always grouped by aisle, and the watch never carries the
+aisle table, never adds, renames or removes a line, and never changes the plan: it shows and ticks.
+
+The list is kept on the watch (`ShoppingStore`, the wire's own bytes in SharedPreferences), so it is
+there with no phone in range. A tick shows at once; it goes to the phone at once when there is a
+link, or on the next settle, and the phone applies it as the person's own unless its own change to
+that line is newer, then pushes the list again, which is what corrects a stale tick on the watch.
+The rules are `:liftkit`'s `WatchShoppingList`, JVM tested. With no list yet the screen says "Open
+LIFT on your phone to load the list."; an empty one says the phone's own "Nothing planned for the
+next week, so there is nothing to buy yet." No new permission, and nothing leaves the watch but the
+tick, to the paired phone.
+
 ## Cutting a Wear OS release
 
 The release build is signed with the LIFT product-family key, the same one

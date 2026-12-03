@@ -522,6 +522,104 @@ object LinkPayloads {
         return RunHeartRate(bpm, at)
     }
 
+    // ---- SHOPPING_LIST_PUSHED / SHOPPING_TICK (version 6) ----------------------------------------
+
+    private const val LINE_TICKED = 0x01
+    private const val LINE_NOTE = 0x02
+    private const val LINE_RESERVED = 0xFC
+
+    /**
+     * `u32 generatedAt, u8 sectionCount`, then per section `str aisle, str heading, u8 lineCount`,
+     * then per line `str key, str name, str amounts, u8 flags` (bit 0 ticked, bit 1 has a note), then
+     * `str note` when bit 1. The snapshot is [ShoppingSnapshot.capped] first, always: a list that is
+     * too long loses lines off its end rather than failing to send.
+     */
+    fun encodeShoppingList(snapshot: ShoppingSnapshot): ByteArray {
+        val s = snapshot.capped()
+        val w = ByteWriter()
+        w.u32(s.generatedAtEpochSec)
+        w.u8(s.sections.size)
+        s.sections.forEach { section ->
+            w.str(section.aisle)
+            w.str(section.heading)
+            w.u8(section.lines.size)
+            section.lines.forEach { line ->
+                w.str(line.key)
+                w.str(line.name)
+                w.str(line.amounts)
+                var flags = 0
+                if (line.ticked) flags = flags or LINE_TICKED
+                if (line.note != null) flags = flags or LINE_NOTE
+                w.u8(flags)
+                line.note?.let { w.str(it) }
+            }
+        }
+        return w.toByteArray()
+    }
+
+    /**
+     * Strict, as every decoder here: more than [ShoppingSnapshot.MAX_LINES] lines, a string over
+     * [ShoppingSnapshot.MAX_STRING_BYTES], an aisle with no lines, a line with no key, a note that is
+     * flagged and empty, a reserved flag bit or a trailing byte is refused. The phone's encoder never
+     * writes any of them.
+     */
+    fun decodeShoppingList(bytes: ByteArray): ShoppingSnapshot {
+        val r = ByteReader(bytes)
+        val generatedAt = r.u32()
+        var lines = 0
+        val sections = List(r.u8()) {
+            val aisle = shoppingString(r)
+            val heading = shoppingString(r)
+            val count = r.u8()
+            if (count == 0) throw LinkDecodeException("an aisle with no lines")
+            lines += count
+            if (lines > ShoppingSnapshot.MAX_LINES) {
+                throw LinkDecodeException("more than ${ShoppingSnapshot.MAX_LINES} lines")
+            }
+            val sectionLines = List(count) {
+                val key = shoppingString(r)
+                if (key.isEmpty()) throw LinkDecodeException("a line with no key")
+                val name = shoppingString(r)
+                val amounts = shoppingString(r)
+                val flags = r.u8()
+                reserved(flags, LINE_RESERVED, "shopping line")
+                val note = if (flags and LINE_NOTE != 0) {
+                    shoppingString(r).also { if (it.isEmpty()) throw LinkDecodeException("an empty note") }
+                } else null
+                ShoppingSnapshot.Line(key, name, amounts, flags and LINE_TICKED != 0, note)
+            }
+            ShoppingSnapshot.Section(aisle, heading, sectionLines)
+        }
+        r.end()
+        return ShoppingSnapshot(generatedAt, sections)
+    }
+
+    /** `str key, u8 ticked (0 or 1), u32 at`. */
+    fun encodeShoppingTick(tick: ShoppingTick): ByteArray =
+        ByteWriter().str(tick.key).u8(if (tick.ticked) 1 else 0).u32(tick.atEpochSec).toByteArray()
+
+    fun decodeShoppingTick(bytes: ByteArray): ShoppingTick {
+        val r = ByteReader(bytes)
+        val key = shoppingString(r)
+        if (key.isEmpty()) throw LinkDecodeException("a tick with no key")
+        val ticked = when (val v = r.u8()) {
+            0 -> false
+            1 -> true
+            else -> throw LinkDecodeException("ticked byte $v is neither 0 nor 1")
+        }
+        val at = r.u32()
+        r.end()
+        return ShoppingTick(key, ticked, at)
+    }
+
+    private fun shoppingString(r: ByteReader): String {
+        val s = r.str()
+        if (s.toByteArray(Charsets.UTF_8).size > ShoppingSnapshot.MAX_STRING_BYTES) {
+            throw LinkDecodeException("a shopping string over ${ShoppingSnapshot.MAX_STRING_BYTES} bytes")
+        }
+        return s
+    }
+
     // ---- ACK / ERROR ----------------------------------------------------------------------
 
     fun encodeAck(ack: LinkAck): ByteArray = ByteWriter()
