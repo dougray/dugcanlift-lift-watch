@@ -5,6 +5,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.runtime.*
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -43,7 +44,7 @@ class MainActivity : ComponentActivity() {
                                 )
                             },
                             onFreeWorkout = {
-                                container.session.startFreeWorkout()
+                                container.session.startFreeWorkout(getString(R.string.free_workout_name))
                                 nav.navigate(Routes.EXERCISES)
                             },
                         )
@@ -98,8 +99,10 @@ class MainActivity : ComponentActivity() {
                     composable(Routes.SUMMARY) {
                         SessionSummaryScreen(
                             session = container.session,
-                            linkStatus = if (container.phoneLink.isLinked) "Phone connected"
-                                         else "Offline — queued",
+                            linkStatus = stringResource(
+                                if (container.phoneLink.isLinked) R.string.summary_phone_connected
+                                else R.string.summary_offline_queued
+                            ),
                         ) { nav.popBackStack(Routes.HOME, inclusive = false) }
                     }
                 }

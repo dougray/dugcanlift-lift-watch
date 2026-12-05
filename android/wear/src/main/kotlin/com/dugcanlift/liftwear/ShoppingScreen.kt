@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -26,10 +27,10 @@ import com.dugcanlift.liftkit.WatchShoppingList
     val list = rememberScalingLazyListState()
     Scaffold(timeText = { TimeText() }, positionIndicator = { PositionIndicator(scalingLazyListState = list) }) {
         ScalingLazyColumn(modifier = Modifier.fillMaxSize(), state = list) {
-            item { ListHeader { Text(SHOPPING) } }
+            item { ListHeader { Text(stringResource(R.string.shopping)) } }
             when (val state = held.state) {
-                WatchShoppingList.State.NoList -> item { Message(NO_LIST) }
-                WatchShoppingList.State.Empty -> item { Message(NOTHING_TO_BUY) }
+                WatchShoppingList.State.NoList -> item { Message(stringResource(R.string.shopping_no_list)) }
+                WatchShoppingList.State.Empty -> item { Message(stringResource(R.string.shopping_nothing_to_buy)) }
                 is WatchShoppingList.State.Lines -> state.snapshot.sections.forEach { section ->
                     item(key = "aisle:${section.aisle}") {
                         ListHeader { Text(section.heading, color = DclColors.Accent2) }
@@ -67,8 +68,3 @@ import com.dugcanlift.liftkit.WatchShoppingList
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
     )
 }
-
-/** Doug's words, 2026-11-30, verbatim. */
-const val SHOPPING = "Shopping"
-const val NO_LIST = "Open LIFT on your phone to load the list."
-const val NOTHING_TO_BUY = "Nothing planned for the next week, so there is nothing to buy yet."

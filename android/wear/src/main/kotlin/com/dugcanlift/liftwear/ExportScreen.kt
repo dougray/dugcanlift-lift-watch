@@ -1,4 +1,5 @@
 package com.dugcanlift.liftwear
+import android.content.res.Resources
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -10,7 +11,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -24,13 +27,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
 
-/** Matches ExportFoodsView.swift's confirmationDialog verbatim: title, message and button labels. */
-internal const val CLEAR_LOG_TITLE = "Clear the log?"
-internal const val CLEAR_LOG_MESSAGE = "Only do this once the codes have been scanned. This cannot be undone."
+/* The clear dialog's title and message (R.string.export_clear_title / export_clear_message) match
+ * ExportFoodsView.swift's confirmationDialog verbatim. */
 
 /** Since 2026-09-13 an empty export really does mean an empty log: age neither deletes nor hides,
  *  so there is no longer an "entries exist but all aged out" state to distinguish. */
-internal fun exportEmptyMessage(): String = "Nothing logged yet."
+internal fun exportEmptyMessage(res: Resources): String = res.getString(R.string.export_empty)
 
 /** watchOS suppresses the "n / total" caption entirely for a single-code export (ExportFoodsView.swift
  *  `if codes.count > 1`), both because "1 / 1" tells the user nothing and because the caption's band
@@ -38,7 +40,8 @@ internal fun exportEmptyMessage(): String = "Nothing logged yet."
 internal fun exportPageCaption(page: Int, total: Int): String? = if (total > 1) "${page + 1} / $total" else null
 
 /** watchOS: "Scan all N codes, then:" / "Scanned it?" (ExportFoodsView.swift:73-75). */
-internal fun exportConfirmPrompt(total: Int): String = if (total > 1) "Scanned all $total?" else "Scanned it?"
+internal fun exportConfirmPrompt(res: Resources, total: Int): String =
+    if (total > 1) res.getString(R.string.export_confirm_all, total) else res.getString(R.string.export_confirm_one)
 
 /** No caption is drawn for a single code, so reserve no room for it -- the code gets the whole square. */
 internal fun captionReserveFor(total: Int, captionReservePx: Int): Int = if (total > 1) captionReservePx else 0
@@ -47,9 +50,10 @@ internal fun captionReserveFor(total: Int, captionReservePx: Int): Int = if (tot
 @Composable fun ExportScreen(log: StandaloneFoodLog, onDone: () -> Unit) {
     val shown = remember { log.entries }
     val codes = remember(shown) { StandaloneExport.codes(shown) }
+    val res = LocalContext.current.resources
     if (shown.isEmpty()) {
         Box(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
-            Text(exportEmptyMessage(), color = DclColors.Muted)
+            Text(exportEmptyMessage(res), color = DclColors.Muted)
         }
         return
     }
@@ -101,7 +105,7 @@ internal fun captionReserveFor(total: Int, captionReservePx: Int): Int = if (tot
                 if (current != null) {
                     // FilterQuality.None: a barcode must never be interpolated. The bitmap is drawn
                     // 1:1 here, but density rounding can still leave a sub-pixel scale.
-                    Image(current.asImageBitmap(), contentDescription = "Code ${page + 1} of ${codes.size}",
+                    Image(current.asImageBitmap(), contentDescription = stringResource(R.string.export_code_description, page + 1, codes.size),
                           modifier = Modifier.size(sizeDp), filterQuality = FilterQuality.None)
                 } else {
                     Spacer(Modifier.size(sizeDp))
@@ -116,22 +120,22 @@ internal fun captionReserveFor(total: Int, captionReservePx: Int): Int = if (tot
             // copy of the log with no undo (ExportFoodsView.swift:78 gates the same way).
             var confirmingClear by remember { mutableStateOf(false) }
             Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Text(exportConfirmPrompt(codes.size), color = DclColors.Text)
+                Text(exportConfirmPrompt(res, codes.size), color = DclColors.Text)
                 Spacer(Modifier.height(8.dp))
-                Chip(onClick = { confirmingClear = true }, label = { Text("Done — clear these") }, colors = ChipDefaults.primaryChipColors())
+                Chip(onClick = { confirmingClear = true }, label = { Text(stringResource(R.string.export_done_clear)) }, colors = ChipDefaults.primaryChipColors())
                 Spacer(Modifier.height(4.dp))
-                Chip(onClick = onDone, label = { Text("Keep them") }, colors = ChipDefaults.secondaryChipColors())
+                Chip(onClick = onDone, label = { Text(stringResource(R.string.export_keep_them)) }, colors = ChipDefaults.secondaryChipColors())
             }
             // Wear's Alert, not a hand-built Column: it scrolls, so Clear and Keep stay reachable on
             // a small round display and at large font scales.
             Dialog(showDialog = confirmingClear, onDismissRequest = { confirmingClear = false }) {
                 Alert(
-                    title = { Text(CLEAR_LOG_TITLE, textAlign = TextAlign.Center, color = DclColors.Text) },
-                    message = { Text(CLEAR_LOG_MESSAGE, textAlign = TextAlign.Center, color = DclColors.Muted) },
+                    title = { Text(stringResource(R.string.export_clear_title), textAlign = TextAlign.Center, color = DclColors.Text) },
+                    message = { Text(stringResource(R.string.export_clear_message), textAlign = TextAlign.Center, color = DclColors.Muted) },
                 ) {
-                    item { Chip(onClick = { confirmingClear = false; log.remove(shown); onDone() }, label = { Text("Clear") },
+                    item { Chip(onClick = { confirmingClear = false; log.remove(shown); onDone() }, label = { Text(stringResource(R.string.export_clear)) },
                                 colors = ChipDefaults.primaryChipColors(), modifier = Modifier.fillMaxWidth()) }
-                    item { Chip(onClick = { confirmingClear = false }, label = { Text("Keep") },
+                    item { Chip(onClick = { confirmingClear = false }, label = { Text(stringResource(R.string.export_keep)) },
                                 colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.fillMaxWidth()) }
                 }
             }

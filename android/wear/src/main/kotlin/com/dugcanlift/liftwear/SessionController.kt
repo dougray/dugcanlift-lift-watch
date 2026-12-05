@@ -4,6 +4,7 @@ import com.dugcanlift.liftkit.GuidedSession
 import com.dugcanlift.liftkit.HeartRatePerSet
 import com.dugcanlift.liftkit.RestTimer
 import com.dugcanlift.liftkit.SetTypeLabels
+import com.dugcanlift.liftkit.LiftWords
 import com.dugcanlift.liftkit.groupLabels
 import com.dugcanlift.liftkit.SessionHeartRate
 import com.dugcanlift.liftkit.SessionSnapshot
@@ -229,10 +230,10 @@ class SessionController(
      * The superset or circuit a draft exercise belongs to, or `null`. Draft exercise *n* is plan
      * exercise *n* (see [startPlanned]); an exercise added off plan, past the end, is in no group.
      */
-    fun groupLabel(exerciseId: String): SetTypeLabels.GroupLabel? {
+    fun groupLabel(exerciseId: String, words: LiftWords = LiftWords.English): SetTypeLabels.GroupLabel? {
         val plan = _guided.value?.plan ?: return null
         val index = _draft.value?.exercises?.indexOfFirst { it.id == exerciseId } ?: return null
-        return plan.groupLabels.getOrNull(index)
+        return plan.groupLabels(words).getOrNull(index)
     }
 
     /**
