@@ -1,0 +1,1 @@
+Heart rate during a run: start a run in LIFT for Android and the watch sends your heart rate live, so the run's zones, summary and VO2 max estimate use it. Needs LIFT for Android 1.18 or later.

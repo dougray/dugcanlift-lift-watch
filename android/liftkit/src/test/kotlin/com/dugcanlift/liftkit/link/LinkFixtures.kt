@@ -19,6 +19,52 @@ object LinkFixtures {
     /** Version 5: 142 bpm at 1_762_800_000 s. */
     val runHeartRate = RunHeartRate(bpm = 142, atEpochSec = 1_762_800_000L)
 
+    /**
+     * Version 6: a shopping list with a derived line, a non-ASCII one (the n-tilde is two UTF-8
+     * bytes, and the length prefix counts bytes, not characters), a line added by hand with no
+     * amounts (an empty string, `0000`, never absent), and a ticked line in a second aisle.
+     */
+    const val ADDED_LEMONS = "added:4c1d9e2a-8b3f-4f6e-a1d0-5e7b9c2f3a81"
+    const val ADDED_YOGURT = "added:7f0e3b6c-2d91-4a58-b7e4-0c6a1f9d2e53"
+
+    val shoppingList = ShoppingSnapshot(
+        generatedAtEpochSec = 1_796_040_000L,
+        sections = listOf(
+            ShoppingSnapshot.Section(
+                "produce", "Produce",
+                listOf(
+                    ShoppingSnapshot.Line("garlic", "garlic", "3 cloves", ticked = false),
+                    ShoppingSnapshot.Line("jalape\u00f1o", "jalape\u00f1o", "2", ticked = true),
+                    ShoppingSnapshot.Line(ADDED_LEMONS, "Lemons", "", ticked = false),
+                ),
+            ),
+            ShoppingSnapshot.Section(
+                "canned", "Canned & jarred",
+                listOf(ShoppingSnapshot.Line("coconut milk", "coconut milk", "1 can", ticked = true)),
+            ),
+        ),
+    )
+
+    /** Version 6: notes, one on an unticked line (flags `02`) and one on a ticked one (`03`). */
+    val shoppingListWithNote = ShoppingSnapshot(
+        generatedAtEpochSec = 1_796_040_060L,
+        sections = listOf(
+            ShoppingSnapshot.Section(
+                "dairy", "Dairy & eggs",
+                listOf(
+                    ShoppingSnapshot.Line("eggs", "eggs", "12", ticked = false, note = "free range"),
+                    ShoppingSnapshot.Line(ADDED_YOGURT, "Greek yogurt", "", ticked = true, note = "the big tub"),
+                ),
+            ),
+        ),
+    )
+
+    /** Version 6: garlic ticked on the watch at 1_796_040_125 s. */
+    val shoppingTick = ShoppingTick("garlic", ticked = true, atEpochSec = 1_796_040_125L)
+
+    /** What a version-6 phone opens with: it offers 1..6. Framed at version 1, as every HELLO is. */
+    val helloV6 = Hello(1, 6, null, "Pixel 8", byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8))
+
     val nonce: ByteArray = byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8)
     val peerNonce: ByteArray = byteArrayOf(-1, -2, -3, -4, -5, -6, -7, -8)
 

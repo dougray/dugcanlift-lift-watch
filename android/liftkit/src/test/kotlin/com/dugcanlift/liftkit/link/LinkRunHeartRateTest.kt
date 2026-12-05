@@ -69,7 +69,7 @@ class LinkRunHeartRateTest {
         assertEquals(0x12, MessageType.RUN_HR_START.code)
         assertEquals(0x13, MessageType.RUN_HR_STOP.code)
         assertEquals(0x22, MessageType.RUN_HR.code)
-        assertEquals(5, LinkProtocol.VERSION)
+        assertTrue(LinkProtocol.VERSION >= 5)
         assertEquals(5, LinkProtocol.VERSION_WITH_RUN_HEART_RATE)
     }
 
@@ -209,10 +209,10 @@ class LinkRunHeartRateTest {
     @Test fun `the new messages travel in frames at the negotiated version`() {
         val (phone, _) = linked()
         val codec = LinkCodec().apply { version = phone.negotiatedVersion!! }
-        assertEquals(5, codec.version)
+        assertEquals(LinkProtocol.VERSION, codec.version)
         val frames = codec.frames(phone.startRunHeartRate()!!)
         assertEquals(1, frames.size)
-        assertEquals(5, frames.single()[0].toInt())
+        assertEquals(LinkProtocol.VERSION, frames.single()[0].toInt())
         assertEquals(0x12, frames.single()[1].toInt())
     }
 }

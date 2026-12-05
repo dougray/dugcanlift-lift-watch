@@ -1,6 +1,9 @@
 package com.dugcanlift.liftwear
 
 import androidx.test.core.app.ApplicationProvider
+import com.dugcanlift.liftkit.Effort
+import com.dugcanlift.liftkit.EffortScale
+import com.dugcanlift.liftkit.EffortStepper
 import com.dugcanlift.liftkit.HeartRatePerSet
 import com.dugcanlift.liftkit.RestTimer
 import com.dugcanlift.liftkit.SessionHeartRate
@@ -497,6 +500,31 @@ class SessionControllerTest {
         assertEquals(WeightUnit.POUNDS, session.unit.value)
         session.setUnit(WeightUnit.KILOGRAMS)
         assertEquals(WeightUnit.KILOGRAMS, controller().unit.value)
+    }
+
+    @Test fun `effort reads RPE until the lifter turns RIR on, and the choice is kept on the watch`() {
+        val session = controller()
+        assertEquals(EffortScale.RPE, session.effort.value)
+        session.setEffort(EffortScale.RIR)
+        assertEquals(EffortScale.RIR, controller().effort.value)
+        session.setEffort(EffortScale.RPE)
+        assertEquals(EffortScale.RPE, controller().effort.value)
+    }
+
+    @Test fun `RIR changes what is shown, never what is logged or sent`() {
+        val session = controller()
+        session.setEffort(EffortScale.RIR)
+        session.startFreeWorkout()
+        session.addExercise("Squat", "barbell", "squat-barbell")
+        val id = session.draft.value!!.exercises.single().id
+        // The stepper under RIR reads 2 and holds RPE 8, which is what the screen hands over.
+        val held = EffortStepper.down(EffortStepper.up(8.0, EffortScale.RIR), EffortScale.RIR)
+        session.logSet(id, 100.0, 5, held, null)
+        val set = session.draft.value!!.exercises.single().sets.single()
+        assertEquals(8.0, set.rpe!!, 0.0)
+        assertEquals("RIR 2", Effort.inline(set.rpe!!, session.effort.value))
+        session.finish()
+        assertEquals(8.0, store.outbox.sessions().single().exercises.single().sets.single().rpe!!, 0.0)
     }
 
     @Test fun `starting a plan needs a plan, and an empty one is not one`() {

@@ -8,6 +8,7 @@ import com.dugcanlift.liftkit.groupLabels
 import com.dugcanlift.liftkit.SessionHeartRate
 import com.dugcanlift.liftkit.SessionSnapshot
 import com.dugcanlift.liftkit.SetHeartRates
+import com.dugcanlift.liftkit.EffortScale
 import com.dugcanlift.liftkit.WeightUnit
 import com.dugcanlift.liftkit.WorkoutDraft
 import com.dugcanlift.liftkit.isScheduledFor
@@ -65,6 +66,10 @@ class SessionController(
     private val _unit = MutableStateFlow(store.unit)
     val unit: StateFlow<WeightUnit> = _unit.asStateFlow()
 
+    /** RPE or RIR, for every effort the screens print. Display only, like [unit]. */
+    private val _effort = MutableStateFlow(store.effort)
+    val effort: StateFlow<EffortScale> = _effort.asStateFlow()
+
     /** Readings of the last few minutes and each set's figure. Never stored: see the class comment. */
     private val heartRates = SetHeartRates()
 
@@ -110,6 +115,11 @@ class SessionController(
     fun setUnit(value: WeightUnit) {
         store.unit = value
         _unit.value = value
+    }
+
+    fun setEffort(value: EffortScale) {
+        store.effort = value
+        _effort.value = value
     }
 
     // ---- starting ---------------------------------------------------------------------------------

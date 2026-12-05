@@ -43,6 +43,7 @@ fun SessionScreen(
     val draft by session.draft.collectAsState()
     val guided by session.guided.collectAsState()
     val unit by session.unit.collectAsState()
+    val effort by session.effort.collectAsState()
     val bpm = heart?.bpm?.collectAsState()?.value
 
     val current = draft ?: return
@@ -99,10 +100,11 @@ fun SessionScreen(
                 // "Drop" or "Rest-pause" under the digits rather than inside them: the headline is one
                 // line at display size, and "185 x 5 · L drop" would not fit a round face.
                 plan.currentKind?.let { kind -> item { SetTypeCaption(kind.title) } }
+                // "RPE 8", or "RIR 2" with the home screen's toggle on. The plan still says RPE 8.
                 plan.currentPrescription?.rpe?.let { rpe ->
-                    item { SessionCaption("RPE ${PlanFormat.rpe(rpe)}") }
+                    item { SessionCaption(Effort.labeled(rpe, effort)) }
                 }
-                exercise.lastPerformed?.summary(unit)?.let { last ->
+                exercise.lastPerformed?.summary(unit, effort)?.let { last ->
                     item { SessionCaption("last: $last") }
                 }
                 exercise.note?.takeIf { it.isNotBlank() }?.let { note ->
@@ -149,7 +151,8 @@ fun SessionScreen(
 }
 
 /**
- * Weight, reps, RPE and a side, on the rotary crown — the lifter is holding a bar.
+ * Weight, reps, effort (RPE, or RIR with the home screen's toggle on) and a side, on the rotary
+ * crown — the lifter is holding a bar.
  *
  * The fields start at [SetEntrySeed], which is where the whole pre-fill rule lives and is tested. What
  * this screen adds is that **no weight stays no weight**: the field has a real dash state, and a set
@@ -159,6 +162,7 @@ fun SessionScreen(
 fun LogSetScreen(session: SessionController, exerciseId: String, onLogged: (restStarted: Boolean) -> Unit) {
     val draft by session.draft.collectAsState()
     val unit by session.unit.collectAsState()
+    val effort by session.effort.collectAsState()
     val exercise = draft?.exercise(exerciseId) ?: return
     val prescription = session.prescription(exerciseId)
     val kind = session.prescribedKind(exerciseId)
@@ -218,8 +222,8 @@ fun LogSetScreen(session: SessionController, exerciseId: String, onLogged: (rest
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
                 )
             }
-            prescription?.let { item { SessionCaption("asked: ${it.summary(unit, side, kind)}") } }
-            exercise.sets.lastOrNull()?.let { item { SessionCaption("before: ${it.display(unit)}") } }
+            prescription?.let { item { SessionCaption("asked: ${it.summary(unit, side, kind, effort)}") } }
+            exercise.sets.lastOrNull()?.let { item { SessionCaption("before: ${it.display(unit, effort)}") } }
 
             item {
                 // A dash, not a zero: a set with no weight is a real set, and this is the field that
@@ -241,11 +245,13 @@ fun LogSetScreen(session: SessionController, exerciseId: String, onLogged: (rest
                 )
             }
             item {
+                // Holds RPE in either scale, which is what is logged; under RIR it reads 4...0 and
+                // plus means more in reserve (EffortStepper).
                 Stepper(
-                    label = "RPE",
-                    value = rpe?.let(PlanFormat::rpe) ?: "—",
-                    onDown = { rpe = rpe?.let { (it - 0.5).takeIf { v -> v >= 6.0 } } },
-                    onUp = { rpe = ((rpe ?: 5.5) + 0.5).coerceAtMost(10.0) },
+                    label = Effort.label(effort),
+                    value = rpe?.let { Effort.text(it, effort) } ?: "—",
+                    onDown = { rpe = EffortStepper.down(rpe, effort) },
+                    onUp = { rpe = EffortStepper.up(rpe, effort) },
                 )
             }
             if (showsSide) item { SideControl(side) { side = it } }
@@ -282,7 +288,7 @@ fun LogSetScreen(session: SessionController, exerciseId: String, onLogged: (rest
             if (exercise.sets.isNotEmpty()) {
                 item { ListHeader { Text("Sets") } }
                 exercise.sets.forEachIndexed { index, set ->
-                    item { LoggedSetRow(index + 1, set, unit) }
+                    item { LoggedSetRow(index + 1, set, unit, effort) }
                 }
             }
         }
@@ -290,16 +296,16 @@ fun LogSetScreen(session: SessionController, exerciseId: String, onLogged: (rest
 }
 
 /**
- * "2. 60 x 8 @8", and under it, muted, "max 142 bpm" — only when the set has a figure. Shown, never
- * graded: no color, no zone, nothing said about what the number means.
+ * "2. 60 x 8 @8" ("2. 60 x 8 RIR 2" under RIR), and under it, muted, "max 142 bpm" — only when the
+ * set has a figure. Shown, never graded: no color, no zone, nothing said about what the number means.
  */
 @Composable
-private fun LoggedSetRow(number: Int, set: DraftSet, unit: WeightUnit) {
+private fun LoggedSetRow(number: Int, set: DraftSet, unit: WeightUnit, effort: EffortScale) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 1.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("$number. ${set.display(unit)}", style = MaterialTheme.typography.caption1, maxLines = 1)
+        Text("$number. ${set.display(unit, effort)}", style = MaterialTheme.typography.caption1, maxLines = 1)
         HeartRateLabels.set(set.maxBpm)?.let { line ->
             Text(line, style = MaterialTheme.typography.caption3, color = DclColors.Muted, maxLines = 1)
         }
@@ -416,6 +422,7 @@ fun ExercisesScreen(
 ) {
     val draft by session.draft.collectAsState()
     val unit by session.unit.collectAsState()
+    val effort by session.effort.collectAsState()
     val current = draft ?: return
 
     Scaffold(timeText = { TimeText() }) {
@@ -435,7 +442,7 @@ fun ExercisesScreen(
                             )
                         },
                         secondaryLabel = {
-                            Text(exercise.sets.lastOrNull()?.display(unit) ?: "No sets yet")
+                            Text(exercise.sets.lastOrNull()?.display(unit, effort) ?: "No sets yet")
                         },
                         colors = ChipDefaults.secondaryChipColors(),
                         modifier = Modifier.fillMaxWidth(),
