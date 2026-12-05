@@ -3,7 +3,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
@@ -43,6 +45,7 @@ fun defaultMeal(hour: Int): FoodLogMeal = when {
     val suggested = remember { defaultMeal(LocalTime.now().hour) }
     val list = rememberScalingLazyListState()
     val haptics = LocalHapticFeedback.current
+    val res = LocalContext.current.resources
     // A silent pop back to Home reads the same as backing out, which is how a food gets logged
     // twice. Show a short "Logged" confirmation with a tick first, then leave.
     var logged by remember { mutableStateOf(false) }
@@ -55,14 +58,14 @@ fun defaultMeal(hour: Int): FoodLogMeal = when {
     }
     Scaffold(timeText = { TimeText() }, positionIndicator = { PositionIndicator(scalingLazyListState = list) }) {
         ScalingLazyColumn(modifier = Modifier.fillMaxSize(), state = list) {
-            item { ListHeader { Text("Which meal?") } }
+            item { ListHeader { Text(stringResource(R.string.meal_which)) } }
             items(FoodLogMeal.values().toList()) { meal ->
                 Chip(onClick = {
                     if (logged) return@Chip
                     log.append(LoggedFood(food, draft.grams, meal, System.currentTimeMillis() / 1000))
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     logged = true
-                }, label = { Text(meal.name.lowercase().replaceFirstChar { it.uppercase() }) },
+                }, label = { Text(mealName(res, meal)) },
                    colors = if (meal == suggested) ChipDefaults.primaryChipColors() else ChipDefaults.secondaryChipColors(),
                    modifier = Modifier.fillMaxWidth())
             }
@@ -70,7 +73,7 @@ fun defaultMeal(hour: Int): FoodLogMeal = when {
     }
     Dialog(showDialog = logged, onDismissRequest = { leave() }) {
         Confirmation(onTimeout = { leave() }, durationMillis = 1200L) {
-            Text("Logged", textAlign = TextAlign.Center)
+            Text(stringResource(R.string.meal_logged), textAlign = TextAlign.Center)
         }
     }
 }

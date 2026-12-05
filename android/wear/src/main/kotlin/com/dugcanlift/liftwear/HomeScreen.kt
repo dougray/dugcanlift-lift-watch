@@ -2,6 +2,8 @@ package com.dugcanlift.liftwear
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
@@ -74,8 +76,13 @@ import com.dugcanlift.liftkit.totalSetCount
                 item {
                     Chip(
                         onClick = onResume,
-                        label = { Text("Resume workout", maxLines = 1) },
-                        secondaryLabel = { Text("${inProgress.name} · ${inProgress.completedSetCount} sets") },
+                        // Two lines, not one: "Resume workout" fits one line on any watch, and the
+                        // Spanish does not.
+                        label = { Text(stringResource(R.string.home_resume_workout), maxLines = 2) },
+                        secondaryLabel = {
+                            val sets = inProgress.completedSetCount
+                            Text(pluralStringResource(R.plurals.home_resume_detail, sets, inProgress.name, sets))
+                        },
                         colors = ChipDefaults.primaryChipColors(),
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -90,18 +97,23 @@ import com.dugcanlift.liftkit.totalSetCount
                             onClick = onStartPlan,
                             label = { Text(today.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             secondaryLabel = {
-                                Text("${today.exercises.size} exercises · ${today.totalSetCount} sets")
+                                val exercises = today.exercises.size
+                                val sets = today.totalSetCount
+                                Text(
+                                    pluralStringResource(R.plurals.home_plan_exercises, exercises, exercises) + " · " +
+                                        pluralStringResource(R.plurals.sets_count, sets, sets)
+                                )
                             },
                             colors = ChipDefaults.primaryChipColors(),
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                    item { PlanFooter(today.source.displayName) }
+                    item { PlanFooter(today.source.displayName(liftWords())) }
                 }
                 item {
                     Chip(
                         onClick = onFreeWorkout,
-                        label = { Text("Start workout") },
+                        label = { Text(stringResource(R.string.home_start_workout)) },
                         colors = if (today == null) ChipDefaults.primaryChipColors()
                                  else ChipDefaults.secondaryChipColors(),
                         modifier = Modifier.fillMaxWidth(),
@@ -113,7 +125,7 @@ import com.dugcanlift.liftkit.totalSetCount
                     item {
                         Chip(
                             onClick = { session.requestPlan() },
-                            label = { Text(if (plan == null) "Get today's plan" else "Refresh plan") },
+                            label = { Text(stringResource(if (plan == null) R.string.home_get_plan else R.string.home_refresh_plan)) },
                             colors = ChipDefaults.secondaryChipColors(),
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -121,22 +133,22 @@ import com.dugcanlift.liftkit.totalSetCount
                 }
             }
 
-            item { Chip(onClick = onLog, label = { Text("Log food") }, colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.fillMaxWidth()) }
+            item { Chip(onClick = onLog, label = { Text(stringResource(R.string.home_log_food)) }, colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.fillMaxWidth()) }
             // The phone's shopping list (LIFT Link version 6), offered whether or not one has arrived:
             // the screen says how to get it.
-            item { Chip(onClick = onShopping, label = { Text(SHOPPING) }, colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.fillMaxWidth()) }
+            item { Chip(onClick = onShopping, label = { Text(stringResource(R.string.shopping)) }, colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.fillMaxWidth()) }
             // "Nothing logged yet" means exactly that: since 2026-09-13 nothing is hidden by age,
             // so a non-empty log always has something to export.
-            item { Chip(onClick = onExport, label = { Text("Export logged foods") },
+            item { Chip(onClick = onExport, label = { Text(stringResource(R.string.home_export)) },
                         secondaryLabel = { Text(when {
-                            count > 0 -> "$count to export"
-                            else -> "Nothing logged yet"
+                            count > 0 -> pluralStringResource(R.plurals.home_to_export, count, count)
+                            else -> stringResource(R.string.home_nothing_logged)
                         }) },
                         colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.fillMaxWidth()) }
             // The QR export above stays the watch's own route out, paired or not: pairing adds a
             // way in for the day's workout, it does not replace the way out for the food log.
-            item { Chip(onClick = onPhone, label = { Text("Phone") },
-                        secondaryLabel = { Text(linkStore.pairedName ?: "Not paired") },
+            item { Chip(onClick = onPhone, label = { Text(stringResource(R.string.home_phone)) },
+                        secondaryLabel = { Text(linkStore.pairedName ?: stringResource(R.string.home_not_paired)) },
                         colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.fillMaxWidth()) }
             // The watch's own setting, as the spec gives it: LIFT Link carries no setting, so the
             // phone's toggle does not reach here. Display only -- every set still logs RPE.
@@ -144,22 +156,19 @@ import com.dugcanlift.liftkit.totalSetCount
                 ToggleChip(
                     checked = effort == EffortScale.RIR,
                     onCheckedChange = { on -> session.setEffort(if (on) EffortScale.RIR else EffortScale.RPE) },
-                    label = { Text(EFFORT_TOGGLE, maxLines = 2) },
+                    label = { Text(stringResource(R.string.effort_toggle), maxLines = 2) },
                     toggleControl = { Switch(checked = effort == EffortScale.RIR) },
                     colors = ToggleChipDefaults.toggleChipColors(),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            item { SettingFooter(EFFORT_FOOTER) }
-            if (corrupted > 0) item { Text("$corrupted corrupted log${if (corrupted == 1) "" else "s"} could not be recovered", color = DclColors.Muted) }
+            item { SettingFooter(stringResource(R.string.effort_footer)) }
+            if (corrupted > 0) item {
+                Text(pluralStringResource(R.plurals.home_corrupted_logs, corrupted, corrupted), color = DclColors.Muted)
+            }
         }
     }
 }
-
-/** Settings → Training's words in the spec (item 27), word for word. */
-internal const val EFFORT_TOGGLE = "Show effort as RIR"
-internal const val EFFORT_FOOTER = "RIR is reps in reserve: how many more you could have done. LIFT shows it as " +
-    "10 − RPE and still saves RPE, so your log and your coach read the same."
 
 @Composable private fun SettingFooter(text: String) {
     Text(

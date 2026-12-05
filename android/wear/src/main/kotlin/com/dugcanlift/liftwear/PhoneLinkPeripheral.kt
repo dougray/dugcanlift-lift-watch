@@ -2,6 +2,7 @@ package com.dugcanlift.liftwear
 
 import android.Manifest
 import android.annotation.SuppressLint
+import androidx.annotation.StringRes
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCharacteristic
@@ -63,8 +64,9 @@ class PhoneLinkPeripheral(context: Context, private val store: PhoneLinkStore) {
         data class Linked(val peerName: String) : Status
 
         /** Bluetooth off, permission refused, or a watch whose radio cannot advertise. */
-        data class Unavailable(val reason: String) : Status
-        data class Failed(val reason: String) : Status
+        data class Unavailable(@StringRes val reason: Int) : Status
+        /** [detail] fills a `%s` in [reason]: a protocol error's code, shown as it is. */
+        data class Failed(@StringRes val reason: Int, val detail: String? = null) : Status
     }
 
     private val _status = MutableStateFlow<Status>(Status.Idle)
@@ -128,13 +130,13 @@ class PhoneLinkPeripheral(context: Context, private val store: PhoneLinkStore) {
         wanted = true
         val adapter = manager?.adapter
         when {
-            adapter == null -> return fail(Status.Unavailable("This watch has no Bluetooth."))
-            !adapter.isEnabled -> return fail(Status.Unavailable("Turn Bluetooth on."))
+            adapter == null -> return fail(Status.Unavailable(R.string.link_no_bluetooth))
+            !adapter.isEnabled -> return fail(Status.Unavailable(R.string.link_bluetooth_off))
             !hasPermission(connectPermission) || !hasPermission(advertisePermission) ->
-                return fail(Status.Unavailable("LIFT needs Bluetooth permission."))
+                return fail(Status.Unavailable(R.string.link_needs_permission))
         }
         val advertiser = adapter.bluetoothLeAdvertiser
-            ?: return fail(Status.Unavailable("This watch cannot advertise over Bluetooth."))
+            ?: return fail(Status.Unavailable(R.string.link_cannot_advertise))
 
         if (server == null) openServer()
         advertiser.startAdvertising(advertiseSettings(), advertiseData(), scanResponse(), advertiseCallback)
@@ -397,12 +399,12 @@ class PhoneLinkPeripheral(context: Context, private val store: PhoneLinkStore) {
             when (event) {
                 is LinkEvent.ConfirmationCode -> _status.value = Status.Confirming(event.code, event.peerName)
                 is LinkEvent.Paired -> {
-                    peer?.let { store.remember(it.address, event.peerName.ifBlank { it.safeName() ?: "phone" }) }
+                    peer?.let { store.remember(it.address, event.peerName.ifBlank { it.safeName() ?: appContext.getString(R.string.phone_fallback_name) }) }
                     _status.value = Status.Linked(event.peerName)
                     onReady?.invoke()
                 }
                 LinkEvent.PairingRejected -> {
-                    _status.value = Status.Failed("Pairing was refused.")
+                    _status.value = Status.Failed(R.string.link_pairing_refused)
                     disconnectPeer()
                 }
                 is LinkEvent.PlanReceived -> {
@@ -420,7 +422,7 @@ class PhoneLinkPeripheral(context: Context, private val store: PhoneLinkStore) {
                 LinkEvent.RunHeartRateStartRequested -> runMode?.start()
                 LinkEvent.RunHeartRateStopRequested -> runMode?.stop()
                 is LinkEvent.Failed -> {
-                    _status.value = Status.Failed(event.error.error.name)
+                    _status.value = Status.Failed(R.string.link_error_code, event.error.error.name)
                     runMode?.linkLost()
                     disconnectPeer()
                 }
@@ -529,10 +531,10 @@ class PhoneLinkPeripheral(context: Context, private val store: PhoneLinkStore) {
         override fun onStartFailure(errorCode: Int) {
             _status.value = Status.Unavailable(
                 when (errorCode) {
-                    ADVERTISE_FAILED_FEATURE_UNSUPPORTED -> "This watch cannot advertise over Bluetooth."
-                    ADVERTISE_FAILED_TOO_MANY_ADVERTISERS -> "Bluetooth is busy. Try again."
+                    ADVERTISE_FAILED_FEATURE_UNSUPPORTED -> R.string.link_cannot_advertise
+                    ADVERTISE_FAILED_TOO_MANY_ADVERTISERS -> R.string.link_busy
                     ADVERTISE_FAILED_ALREADY_STARTED -> return
-                    else -> "Bluetooth would not start advertising."
+                    else -> R.string.link_would_not_advertise
                 }
             )
         }

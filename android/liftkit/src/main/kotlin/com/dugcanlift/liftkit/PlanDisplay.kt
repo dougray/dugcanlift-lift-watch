@@ -19,15 +19,17 @@ import com.dugcanlift.liftkit.link.SetKind
  */
 
 /** The one character the position line, a prescription and a set row all use: "30 x 8 · L". */
-val LogSide.shortLabel: String get() = if (this == LogSide.LEFT) "L" else "R"
+val LogSide.shortLabel: String get() = shortLabel(LiftWords.English)
+
+/** [shortLabel] in [words]: "I" / "D" in Spanish. */
+fun LogSide.shortLabel(words: LiftWords): String = words.sideShort(this)
 
 val LogSide.opposite: LogSide get() = if (this == LogSide.LEFT) LogSide.RIGHT else LogSide.LEFT
 
 val PlanSource.displayName: String
-    get() = when (this) {
-        PlanSource.ROUTINE -> "Routine"
-        PlanSource.COACH_PLAN -> "From your coach"
-    }
+    get() = displayName(LiftWords.English)
+
+fun PlanSource.displayName(words: LiftWords): String = words.planSource(this)
 
 /** "Deadlift (Barbell)" — the same convention [DraftExercise.displayName] uses. */
 val PlanExercise.displayName: String
@@ -73,15 +75,15 @@ fun PrescribedSet.weightText(unit: WeightUnit): String? =
  * than from the set: an each-side exercise's sets name no side of their own and are still done one
  * limb at a time. It is appended as "30 x 8 · L".
  */
-fun PrescribedSet.headline(unit: WeightUnit, side: LogSide? = null): String {
+fun PrescribedSet.headline(unit: WeightUnit, side: LogSide? = null, words: LiftWords = LiftWords.English): String {
     val weight = weightText(unit)
     var text = when {
         weight != null && reps != null -> "$weight x $reps"
         weight != null -> "$weight ${unit.abbreviation}"
-        reps != null -> "$reps reps"
+        reps != null -> words.reps(reps)
         else -> "—"
     }
-    if (side != null) text += " · ${side.shortLabel}"
+    if (side != null) text += " · ${side.shortLabel(words)}"
     return text
 }
 
@@ -98,11 +100,12 @@ fun PrescribedSet.summary(
     side: LogSide? = null,
     kind: SetKind? = null,
     scale: EffortScale = EffortScale.RPE,
+    words: LiftWords = LiftWords.English,
 ): String {
-    var text = headline(unit)
+    var text = headline(unit, words = words)
     if (rpe != null) text += " ${Effort.inline(rpe, scale)}"
-    if (side != null) text += " · ${side.shortLabel}"
-    text += SetTypeLabels.suffix(kind)
+    if (side != null) text += " · ${side.shortLabel(words)}"
+    text += SetTypeLabels.suffix(kind, words)
     return text
 }
 
@@ -113,11 +116,15 @@ val PrescribedSet.isEmpty: Boolean get() = weightKg == null && reps == null && r
  * "185x5 @8", or "185x5 RIR 2" — the reference line under the prescription. `null` when the record holds no numbers
  * worth showing, so the caller shows nothing at all rather than a dash pretending to be history.
  */
-fun LastPerformed.summary(unit: WeightUnit, scale: EffortScale = EffortScale.RPE): String? {
+fun LastPerformed.summary(
+    unit: WeightUnit,
+    scale: EffortScale = EffortScale.RPE,
+    words: LiftWords = LiftWords.English,
+): String? {
     var text = when {
         weightKg != null && reps != null -> "${PlanFormat.weight(weightKg, unit)}x$reps"
         weightKg != null -> "${PlanFormat.weight(weightKg, unit)} ${unit.abbreviation}"
-        reps != null -> "$reps reps"
+        reps != null -> words.reps(reps)
         else -> return null
     }
     if (rpe != null) text += " ${Effort.inline(rpe, scale)}"
@@ -125,9 +132,13 @@ fun LastPerformed.summary(unit: WeightUnit, scale: EffortScale = EffortScale.RPE
 }
 
 /** "325 x 5 @7.5" ("325 x 5 RIR 2.5" under RIR), and "30 x 8 @8 · L" for a set done on one side. */
-fun DraftSet.display(unit: WeightUnit, scale: EffortScale = EffortScale.RPE): String {
+fun DraftSet.display(
+    unit: WeightUnit,
+    scale: EffortScale = EffortScale.RPE,
+    words: LiftWords = LiftWords.English,
+): String {
     var text = "${PlanFormat.weight(weightKg, unit)} x $reps"
     if (rpe != null) text += " ${Effort.inline(rpe, scale)}"
-    side?.let { text += " · ${it.shortLabel}" }
+    side?.let { text += " · ${it.shortLabel(words)}" }
     return text
 }

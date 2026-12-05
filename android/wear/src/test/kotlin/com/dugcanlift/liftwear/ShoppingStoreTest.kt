@@ -11,6 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** Plan 4's Task 3 store tests, Kotlin spelling, against real SharedPreferences. */
 @RunWith(RobolectricTestRunner::class)
@@ -71,9 +72,15 @@ class ShoppingStoreTest {
         assertEquals("unwaxed", reopened.list.value.snapshot!!.sections.single().lines[1].note)
     }
 
+    /** Read from the string table in English, which is where the words live now. */
+    @Config(qualifiers = "en")
     @Test fun `the words are Doug's, verbatim`() {
-        assertEquals("Shopping", SHOPPING)
-        assertEquals("Open LIFT on your phone to load the list.", NO_LIST)
-        assertEquals("Nothing planned for the next week, so there is nothing to buy yet.", NOTHING_TO_BUY)
+        val res = ApplicationProvider.getApplicationContext<Context>().resources
+        assertEquals("Shopping", res.getString(R.string.shopping))
+        assertEquals("Open LIFT on your phone to load the list.", res.getString(R.string.shopping_no_list))
+        assertEquals(
+            "Nothing planned for the next week, so there is nothing to buy yet.",
+            res.getString(R.string.shopping_nothing_to_buy),
+        )
     }
 }

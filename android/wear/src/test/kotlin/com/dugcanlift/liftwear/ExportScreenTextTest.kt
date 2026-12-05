@@ -1,7 +1,12 @@
 package com.dugcanlift.liftwear
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * Pure-logic slice of ExportScreen's watchOS-parity fixes (M5, M9, M10 in the parity audit).
@@ -13,8 +18,14 @@ import org.junit.Test
  * here is everything that can be pulled out as pure functions: the exact copy the confirmation dialog
  * must show (matched verbatim against ExportFoodsView.swift), and the empty-state / caption /
  * pluralisation text logic.
+ *
+ * The words are read from the string table, pinned to English.
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "en")
 class ExportScreenTextTest {
+    private val res get() = ApplicationProvider.getApplicationContext<Context>().resources
+
     // M9: Wear's ordinary empty state used to read "Nothing to export.", diverging word-for-word
     // from watchOS's "Nothing logged yet." for the identical state.
     //
@@ -22,7 +33,7 @@ class ExportScreenTextTest {
     // hidden by age on either watch, so an empty export means an empty log and there is no second
     // state left to word.
     @Test fun `empty state matches watchOS when nothing was ever logged`() {
-        assertEquals("Nothing logged yet.", exportEmptyMessage())
+        assertEquals("Nothing logged yet.", exportEmptyMessage(res))
     }
 
     // M10: watchOS suppresses the "n / total" caption for a single code (ExportFoodsView.swift:59).
@@ -38,11 +49,11 @@ class ExportScreenTextTest {
     // M10: watchOS reads "Scanned it?" for one code, "Scan all N codes, then:" for many
     // (ExportFoodsView.swift:73-75); Wear's confirm-page question mirrors the same split.
     @Test fun `the confirm prompt is not pluralised for a single code`() {
-        assertEquals("Scanned it?", exportConfirmPrompt(total = 1))
+        assertEquals("Scanned it?", exportConfirmPrompt(res, total = 1))
     }
 
     @Test fun `the confirm prompt pluralises for more than one code`() {
-        assertEquals("Scanned all 3?", exportConfirmPrompt(total = 3))
+        assertEquals("Scanned all 3?", exportConfirmPrompt(res, total = 3))
     }
 
     // M10 (the non-wording half): the caption's reserved band must not survive into the size
@@ -61,7 +72,7 @@ class ExportScreenTextTest {
     // verbatim, including the "cannot be undone" line -- this is what confirms the fix was ported
     // from watchOS rather than invented.
     @Test fun `the clear-log confirmation copy matches watchOS verbatim`() {
-        assertEquals("Clear the log?", CLEAR_LOG_TITLE)
-        assertEquals("Only do this once the codes have been scanned. This cannot be undone.", CLEAR_LOG_MESSAGE)
+        assertEquals("Clear the log?", res.getString(R.string.export_clear_title))
+        assertEquals("Only do this once the codes have been scanned. This cannot be undone.", res.getString(R.string.export_clear_message))
     }
 }

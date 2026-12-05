@@ -5,6 +5,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -55,9 +56,10 @@ fun PhoneLinkScreen(link: PhoneLinkPeripheral, store: PhoneLinkStore, onBack: ()
         }
     }
 
+    val yourPhone = stringResource(R.string.phone_your_phone)
     Scaffold(timeText = { TimeText() }) {
         ScalingLazyColumn(modifier = Modifier.fillMaxSize()) {
-            item { ListHeader { Text("Phone") } }
+            item { ListHeader { Text(stringResource(R.string.phone_heading)) } }
 
             when (val current = status) {
                 is PhoneLinkPeripheral.Status.Confirming -> {
@@ -69,11 +71,11 @@ fun PhoneLinkScreen(link: PhoneLinkPeripheral, store: PhoneLinkStore, onBack: ()
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                    item { Caption("Does ${current.peerName} show this number?") }
+                    item { Caption(stringResource(R.string.phone_confirm_code, current.peerName)) }
                     item {
                         Chip(
                             onClick = { link.confirm(true) },
-                            label = { Text("Yes, pair") },
+                            label = { Text(stringResource(R.string.phone_yes_pair)) },
                             colors = ChipDefaults.primaryChipColors(),
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -81,7 +83,7 @@ fun PhoneLinkScreen(link: PhoneLinkPeripheral, store: PhoneLinkStore, onBack: ()
                     item {
                         Chip(
                             onClick = { link.confirm(false) },
-                            label = { Text("No") },
+                            label = { Text(stringResource(R.string.phone_no)) },
                             colors = ChipDefaults.secondaryChipColors(),
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -89,39 +91,39 @@ fun PhoneLinkScreen(link: PhoneLinkPeripheral, store: PhoneLinkStore, onBack: ()
                 }
 
                 is PhoneLinkPeripheral.Status.Linked -> {
-                    item { Caption("Linked to ${current.peerName}.") }
+                    item { Caption(stringResource(R.string.phone_linked_to, current.peerName)) }
                     item { ForgetChip(link, onBack) }
                 }
 
                 is PhoneLinkPeripheral.Status.Connected ->
-                    item { Caption("Connected to ${current.peerName ?: "your phone"}…") }
+                    item { Caption(stringResource(R.string.phone_connected_to, current.peerName ?: yourPhone)) }
 
                 is PhoneLinkPeripheral.Status.Advertising -> item {
                     Caption(
-                        if (store.isPaired) "Waiting for ${store.pairedName ?: "your phone"}."
-                        else "On your phone, open LIFT and tap \"Pair with my watch\"."
+                        if (store.isPaired) stringResource(R.string.phone_waiting_for, store.pairedName ?: yourPhone)
+                        else stringResource(R.string.phone_open_lift)
                     )
                 }
 
                 is PhoneLinkPeripheral.Status.Unavailable -> {
-                    item { Caption(current.reason) }
+                    item { Caption(stringResource(current.reason)) }
                     if (!asked) item { PairChip { permissions.launch(PhoneLinkPeripheral.runtimePermissions) } }
                 }
 
                 is PhoneLinkPeripheral.Status.Failed -> {
-                    item { Caption(current.reason) }
+                    item { Caption(current.detail?.let { stringResource(current.reason, it) } ?: stringResource(current.reason)) }
                     item { PairChip { link.start() } }
                 }
 
                 PhoneLinkPeripheral.Status.Idle -> {
                     item {
                         Caption(
-                            if (store.isPaired) "Paired with ${store.pairedName ?: "your phone"}."
-                            else "LIFT works on its own. Pairing lets your phone send the day's workout."
+                            if (store.isPaired) stringResource(R.string.phone_paired_with, store.pairedName ?: yourPhone)
+                            else stringResource(R.string.phone_works_alone)
                         )
                     }
                     item {
-                        PairChip(if (store.isPaired) "Reconnect" else "Pair with phone") {
+                        PairChip(stringResource(if (store.isPaired) R.string.phone_reconnect else R.string.phone_pair)) {
                             if (PhoneLinkPeripheral.runtimePermissions.isNotEmpty() && !asked) {
                                 permissions.launch(PhoneLinkPeripheral.runtimePermissions)
                             } else {
@@ -146,7 +148,7 @@ fun PhoneLinkScreen(link: PhoneLinkPeripheral, store: PhoneLinkStore, onBack: ()
     )
 }
 
-@Composable private fun PairChip(label: String = "Try again", onClick: () -> Unit) {
+@Composable private fun PairChip(label: String = stringResource(R.string.phone_try_again), onClick: () -> Unit) {
     Chip(
         onClick = onClick,
         label = { Text(label) },
@@ -158,7 +160,7 @@ fun PhoneLinkScreen(link: PhoneLinkPeripheral, store: PhoneLinkStore, onBack: ()
 @Composable private fun ForgetChip(link: PhoneLinkPeripheral, onBack: () -> Unit) {
     Chip(
         onClick = { link.forget(); onBack() },
-        label = { Text("Forget phone") },
+        label = { Text(stringResource(R.string.phone_forget)) },
         colors = ChipDefaults.secondaryChipColors(),
         modifier = Modifier.fillMaxWidth(),
     )

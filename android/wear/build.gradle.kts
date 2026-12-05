@@ -55,6 +55,13 @@ android {
         }
     }
     testOptions { unitTests.isIncludeAndroidResources = true }
+    // Per-app language (Android 13 on): the locales are read from res/values-*, and
+    // res/resources.properties names the default one. A Wear watch also follows its phone's language,
+    // so the app needs no setting of its own.
+    androidResources { generateLocaleConfig = true }
+    // A word added in English and not in Spanish fails lint rather than showing English on a Spanish
+    // screen. SpanishTableTest checks the same thing in the unit tests.
+    lint { error += "MissingTranslation" }
     // The dependency list AGP embeds in an APK is encrypted with a Google key, so
     // F-Droid can't read it and rejects it. Play still gets it in
     // the App Bundle.

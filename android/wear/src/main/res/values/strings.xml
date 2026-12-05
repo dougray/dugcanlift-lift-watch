@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Every word LIFT for Wear OS puts on a screen. Spanish is values-es/strings.xml.
+
+  Not here, on purpose: "LIFT" and other product names, unit symbols (g, oz, kg, lb, kcal, bpm),
+  RPE and RIR, exercise names (they are keys), and anything the phone sends (plan and exercise names,
+  notes, shopping lines and aisles).
+
+  A few English plurals say "sets" or "reps" for one too ("1 sets"): that is what the screen has
+  always said, and moving the words here was not to change English. Spanish gets its real singular.
+-->
+<resources>
+    <!-- Home -->
+    <string name="home_resume_workout">Resume workout</string>
+    <plurals name="home_resume_detail">
+        <item quantity="one">%1$s · %2$d sets</item>
+        <item quantity="other">%1$s · %2$d sets</item>
+    </plurals>
+    <plurals name="home_plan_exercises">
+        <item quantity="one">%d exercises</item>
+        <item quantity="other">%d exercises</item>
+    </plurals>
+    <plurals name="sets_count">
+        <item quantity="one">%d sets</item>
+        <item quantity="other">%d sets</item>
+    </plurals>
+    <string name="home_start_workout">Start workout</string>
+    <string name="home_get_plan">Get today\'s plan</string>
+    <string name="home_refresh_plan">Refresh plan</string>
+    <string name="home_log_food">Log food</string>
+    <string name="shopping">Shopping</string>
+    <string name="home_export">Export logged foods</string>
+    <plurals name="home_to_export">
+        <item quantity="one">%d to export</item>
+        <item quantity="other">%d to export</item>
+    </plurals>
+    <string name="home_nothing_logged">Nothing logged yet</string>
+    <string name="home_phone">Phone</string>
+    <string name="home_not_paired">Not paired</string>
+    <!-- Settings → Training's words in the spec (item 27), word for word, shared by every LIFT build. -->
+    <string name="effort_toggle">Show effort as RIR</string>
+    <string name="effort_footer">RIR is reps in reserve: how many more you could have done. LIFT shows it as 10 − RPE and still saves RPE, so your log and your coach read the same.</string>
+    <plurals name="home_corrupted_logs">
+        <item quantity="one">%d corrupted log could not be recovered</item>
+        <item quantity="other">%d corrupted logs could not be recovered</item>
+    </plurals>
+
+    <!-- Food: search, amount, meal -->
+    <string name="search_input_label">Food</string>
+    <string name="search_foods">Search foods</string>
+    <string name="search_no_input">This watch has no voice or keyboard input for apps.</string>
+    <string name="search_loading">Loading the food library…</string>
+    <string name="search_nothing_found">Nothing found for that.</string>
+    <string name="amount_grams_spoken">%s grams</string>
+    <string name="amount_ounces_spoken">%s ounces</string>
+    <string name="amount_decrease">Decrease by %s</string>
+    <string name="amount_increase">Increase by %s</string>
+    <string name="amount_switch_to_ounces">Switch to ounces</string>
+    <string name="amount_switch_to_grams">Switch to grams</string>
+    <string name="next">Next</string>
+    <string name="meal_which">Which meal?</string>
+    <string name="meal_breakfast">Breakfast</string>
+    <string name="meal_lunch">Lunch</string>
+    <string name="meal_dinner">Dinner</string>
+    <string name="meal_snack">Snack</string>
+    <string name="meal_logged">Logged</string>
+
+    <!-- Export. The dialog matches LIFT for Apple Watch's ExportFoodsView verbatim. -->
+    <string name="export_clear_title">Clear the log?</string>
+    <string name="export_clear_message">Only do this once the codes have been scanned. This cannot be undone.</string>
+    <string name="export_empty">Nothing logged yet.</string>
+    <string name="export_confirm_one">Scanned it?</string>
+    <string name="export_confirm_all">Scanned all %d?</string>
+    <string name="export_code_description">Code %1$d of %2$d</string>
+    <string name="export_done_clear">Done — clear these</string>
+    <string name="export_keep_them">Keep them</string>
+    <string name="export_clear">Clear</string>
+    <string name="export_keep">Keep</string>
+
+    <!-- Shopping: Doug's words, 2026-11-30; the empty one is the phone's own. -->
+    <string name="shopping_no_list">Open LIFT on your phone to load the list.</string>
+    <string name="shopping_nothing_to_buy">Nothing planned for the next week, so there is nothing to buy yet.</string>
+
+    <!-- The guided session -->
+    <string name="session_last">last: %s</string>
+    <string name="session_log_set">Log set</string>
+    <string name="session_plan_done">Plan done</string>
+    <plurals name="session_sets_of">
+        <item quantity="one">%1$d of %2$d sets</item>
+        <item quantity="other">%1$d of %2$d sets</item>
+    </plurals>
+    <string name="session_finish_or_keep">Finish below, or keep lifting off plan.</string>
+    <plurals name="session_sets_logged">
+        <item quantity="one">%d sets logged</item>
+        <item quantity="other">%d sets logged</item>
+    </plurals>
+    <string name="session_sets">Sets</string>
+    <string name="session_rest">Rest</string>
+    <string name="session_finish">Finish</string>
+    <string name="session_asked">asked: %s</string>
+    <string name="session_before">before: %s</string>
+    <string name="session_weight">Weight</string>
+    <string name="session_reps">Reps</string>
+    <string name="session_show_unit">Show %s</string>
+    <string name="session_side">Side</string>
+    <string name="rest_heading">REST</string>
+    <string name="rest_skip">Skip</string>
+    <string name="rest_start">Start</string>
+    <string name="exercises_no_sets">No sets yet</string>
+    <string name="exercises_add">Add exercise</string>
+    <string name="exercises_pick">Exercise</string>
+    <!-- The name a workout started with no plan gets. It is sent to the phone with the session. -->
+    <string name="free_workout_name">Workout</string>
+    <string name="summary_heading">Summary</string>
+    <!-- "1840 lb lifted": the unit is a symbol, lb or kg. -->
+    <string name="summary_lifted">%1$d %2$s lifted</string>
+    <plurals name="summary_waiting">
+        <item quantity="one">%d session waiting for your phone</item>
+        <item quantity="other">%d sessions waiting for your phone</item>
+    </plurals>
+    <string name="summary_finish_workout">Finish workout</string>
+    <string name="summary_phone_connected">Phone connected</string>
+    <string name="summary_offline_queued">Offline — queued</string>
+
+    <!-- Words :liftkit writes into a line (ResourceWords). Change them in every build or in none. -->
+    <string name="side_left_short">L</string>
+    <string name="side_right_short">R</string>
+    <plurals name="reps_count">
+        <item quantity="one">%d reps</item>
+        <item quantity="other">%d reps</item>
+    </plurals>
+    <string name="group_superset">Superset %s</string>
+    <string name="group_circuit">Circuit %s</string>
+    <string name="kind_drop">drop</string>
+    <string name="kind_rest_pause">rest-pause</string>
+    <string name="kind_drop_title">Drop</string>
+    <string name="kind_rest_pause_title">Rest-pause</string>
+    <string name="plan_source_routine">Routine</string>
+    <string name="plan_source_coach">From your coach</string>
+    <string name="heart_rate_set">max %d bpm</string>
+    <string name="heart_rate_session_both">Heart rate: average %1$d · max %2$d bpm</string>
+    <string name="heart_rate_session_average">Heart rate: average %d bpm</string>
+    <string name="heart_rate_session_max">Heart rate: max %d bpm</string>
+
+    <!-- Phone (LIFT Link) -->
+    <string name="phone_heading">Phone</string>
+    <string name="phone_confirm_code">Does %s show this number?</string>
+    <string name="phone_yes_pair">Yes, pair</string>
+    <string name="phone_no">No</string>
+    <string name="phone_linked_to">Linked to %s.</string>
+    <string name="phone_connected_to">Connected to %s…</string>
+    <string name="phone_your_phone">your phone</string>
+    <string name="phone_waiting_for">Waiting for %s.</string>
+    <!-- The quoted words are LIFT Android's button; they must match its Spanish too. -->
+    <string name="phone_open_lift">On your phone, open LIFT and tap \"Pair with my watch\".</string>
+    <string name="phone_paired_with">Paired with %s.</string>
+    <string name="phone_works_alone">LIFT works on its own. Pairing lets your phone send the day\'s workout.</string>
+    <string name="phone_reconnect">Reconnect</string>
+    <string name="phone_pair">Pair with phone</string>
+    <string name="phone_try_again">Try again</string>
+    <string name="phone_forget">Forget phone</string>
+    <!-- The name remembered for a phone that sent none. -->
+    <string name="phone_fallback_name">phone</string>
+    <string name="link_no_bluetooth">This watch has no Bluetooth.</string>
+    <string name="link_bluetooth_off">Turn Bluetooth on.</string>
+    <string name="link_needs_permission">LIFT needs Bluetooth permission.</string>
+    <string name="link_cannot_advertise">This watch cannot advertise over Bluetooth.</string>
+    <string name="link_busy">Bluetooth is busy. Try again.</string>
+    <string name="link_would_not_advertise">Bluetooth would not start advertising.</string>
+    <string name="link_pairing_refused">Pairing was refused.</string>
+    <!-- A LIFT Link protocol error's code (BAD_FRAME, ...), which English has always shown bare. -->
+    <string name="link_error_code">%s</string>
+</resources>

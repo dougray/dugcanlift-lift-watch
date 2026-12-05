@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -97,8 +98,15 @@ internal fun clampedAmount(unit: ServingUnit, requested: Double): Pair<Double, D
         draft.grams = gramsFor(next, next.fromGrams(draft.grams))
         amount = next.fromGrams(draft.grams)
     }
-    val unitName = if (unit == ServingUnit.GRAMS) "grams" else "ounces"
-    val stepText = "${amountLabel(unit, step)} $unitName"
+    // "5 grams", "0.5 ounces": what TalkBack says for an amount, which the symbols on screen do not.
+    val spokenRes = if (unit == ServingUnit.GRAMS) R.string.amount_grams_spoken else R.string.amount_ounces_spoken
+    val stepText = stringResource(spokenRes, amountLabel(unit, step))
+    val amountSpoken = stringResource(spokenRes, amountLabel(unit, amount))
+    val decrease = stringResource(R.string.amount_decrease, stepText)
+    val increase = stringResource(R.string.amount_increase, stepText)
+    val switchUnit = stringResource(
+        if (unit == ServingUnit.GRAMS) R.string.amount_switch_to_ounces else R.string.amount_switch_to_grams
+    )
     val list = rememberScalingLazyListState(initialCenterItemIndex = 1)
     // A scrolling list, not a fixed centred Column: name + big number + kcal + button row + Next was
     // ~238 dp against ~192 dp on a small round display, which clipped Next -- the only way forward.
@@ -125,7 +133,7 @@ internal fun clampedAmount(unit: ServingUnit, requested: Double): Pair<Double, D
                 Text("${amountLabel(unit, amount)} ${if (unit == ServingUnit.GRAMS) "g" else "oz"}",
                      style = MaterialTheme.typography.display2,
                      modifier = Modifier.semantics {
-                         contentDescription = "${amountLabel(unit, amount)} $unitName"
+                         contentDescription = amountSpoken
                          liveRegion = LiveRegionMode.Polite
                      })
             }
@@ -133,22 +141,22 @@ internal fun clampedAmount(unit: ServingUnit, requested: Double): Pair<Double, D
             item {
                 Row {
                     CompactButton(onClick = { set(amount - step) }) {
-                        Text("−", Modifier.semantics { contentDescription = "Decrease by $stepText" })
+                        Text("−", Modifier.semantics { contentDescription = decrease })
                     }
                     Spacer(Modifier.width(8.dp))
                     CompactButton(onClick = { set(amount + step) }) {
-                        Text("+", Modifier.semantics { contentDescription = "Increase by $stepText" })
+                        Text("+", Modifier.semantics { contentDescription = increase })
                     }
                     Spacer(Modifier.width(8.dp))
                     // The label names the target unit, so say it as an action rather than a reading.
                     CompactChip(onClick = { toggleUnit() }, label = {
                         Text(if (unit == ServingUnit.GRAMS) "oz" else "g", Modifier.semantics {
-                            contentDescription = if (unit == ServingUnit.GRAMS) "Switch to ounces" else "Switch to grams"
+                            contentDescription = switchUnit
                         })
                     })
                 }
             }
-            item { Chip(onClick = onNext, label = { Text("Next") }, colors = ChipDefaults.primaryChipColors()) }
+            item { Chip(onClick = onNext, label = { Text(stringResource(R.string.next)) }, colors = ChipDefaults.primaryChipColors()) }
         }
     }
 }
