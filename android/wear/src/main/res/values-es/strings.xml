@@ -25,7 +25,7 @@
         <item quantity="many">%d series</item>
         <item quantity="other">%d series</item>
     </plurals>
-    <string name="home_start_workout">Iniciar entrenamiento</string>
+    <string name="home_start_workout">Empezar entrenamiento</string>
     <string name="home_get_plan">Pedir el plan de hoy</string>
     <string name="home_refresh_plan">Actualizar plan</string>
     <string name="home_log_food">Registrar comida</string>
@@ -36,11 +36,12 @@
         <item quantity="many">%d por exportar</item>
         <item quantity="other">%d por exportar</item>
     </plurals>
+    <!-- Kept short: the shared "Todavía no hay nada registrado" does not fit a Home chip's second line. -->
     <string name="home_nothing_logged">Nada registrado aún</string>
     <string name="home_phone">Teléfono</string>
     <string name="home_not_paired">Sin vincular</string>
     <string name="effort_toggle">Mostrar el esfuerzo como RIR</string>
-    <string name="effort_footer">RIR son las repeticiones en reserva: cuántas más podrías haber hecho. LIFT lo muestra como 10 − RPE y sigue guardando RPE, así que tu registro y tu entrenador leen lo mismo.</string>
+    <string name="effort_footer">RIR son las repeticiones en reserva: cuántas más pudiste haber hecho. LIFT lo muestra como 10 − RPE y sigue guardando el RPE, así que tu registro y tu entrenador leen lo mismo.</string>
     <plurals name="home_corrupted_logs">
         <item quantity="one">No se pudo recuperar %d registro dañado</item>
         <item quantity="many">No se pudieron recuperar %d registros dañados</item>
@@ -69,9 +70,9 @@
 
     <!-- Export -->
     <string name="export_clear_title">¿Borrar el registro?</string>
-    <string name="export_clear_message">Hazlo solo cuando se hayan escaneado los códigos. Esto no se puede deshacer.</string>
-    <string name="export_empty">Nada registrado aún.</string>
-    <string name="export_confirm_one">¿Lo escaneaste?</string>
+    <string name="export_clear_message">Haz esto solo cuando ya se hayan escaneado los códigos. Esto no se puede deshacer.</string>
+    <string name="export_empty">Todavía no hay nada registrado.</string>
+    <string name="export_confirm_one">¿Ya lo escaneaste?</string>
     <string name="export_confirm_all">¿Escaneaste los %d?</string>
     <string name="export_code_description">Código %1$d de %2$d</string>
     <string name="export_done_clear">Listo — borrarlos</string>
@@ -81,12 +82,12 @@
 
     <!-- Shopping -->
     <string name="shopping_no_list">Abre LIFT en tu teléfono para cargar la lista.</string>
-    <string name="shopping_nothing_to_buy">No hay nada planeado para la próxima semana, así que aún no hay nada que comprar.</string>
+    <string name="shopping_nothing_to_buy">No hay nada planeado para la próxima semana, así que todavía no hay nada que comprar.</string>
 
     <!-- The guided session -->
-    <string name="session_last">última vez: %s</string>
+    <string name="session_last">última: %s</string>
     <string name="session_log_set">Registrar serie</string>
-    <string name="session_plan_done">Plan terminado</string>
+    <string name="session_plan_done">Plan hecho</string>
     <plurals name="session_sets_of">
         <item quantity="one">%1$d de %2$d serie</item>
         <item quantity="many">%1$d de %2$d series</item>
@@ -110,7 +111,7 @@
     <string name="rest_heading">DESCANSO</string>
     <string name="rest_skip">Omitir</string>
     <string name="rest_start">Iniciar</string>
-    <string name="exercises_no_sets">Sin series aún</string>
+    <string name="exercises_no_sets">Todavía no hay series</string>
     <string name="exercises_add">Agregar ejercicio</string>
     <string name="exercises_pick">Ejercicio</string>
     <string name="free_workout_name">Entrenamiento</string>
@@ -123,7 +124,7 @@
     </plurals>
     <string name="summary_finish_workout">Terminar entrenamiento</string>
     <string name="summary_phone_connected">Teléfono conectado</string>
-    <string name="summary_offline_queued">Sin conexión — en cola</string>
+    <string name="summary_offline_queued">Sin conexión: en cola</string>
 
     <!-- Words :liftkit writes into a line -->
     <string name="side_left_short">I</string>
