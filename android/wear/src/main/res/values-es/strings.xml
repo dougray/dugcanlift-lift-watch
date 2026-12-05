@@ -39,7 +39,7 @@
     <string name="home_nothing_logged">Nada registrado aún</string>
     <string name="home_phone">Teléfono</string>
     <string name="home_not_paired">Sin vincular</string>
-    <string name="effort_toggle">Mostrar esfuerzo como RIR</string>
+    <string name="effort_toggle">Mostrar el esfuerzo como RIR</string>
     <string name="effort_footer">RIR son las repeticiones en reserva: cuántas más podrías haber hecho. LIFT lo muestra como 10 − RPE y sigue guardando RPE, así que tu registro y tu entrenador leen lo mismo.</string>
     <plurals name="home_corrupted_logs">
         <item quantity="one">No se pudo recuperar %d registro dañado</item>
@@ -159,8 +159,8 @@
     <string name="phone_paired_with">Vinculado con %s.</string>
     <string name="phone_works_alone">LIFT funciona solo. Al vincularlo, tu teléfono puede enviar el entrenamiento del día.</string>
     <string name="phone_reconnect">Reconectar</string>
-    <string name="phone_pair">Vincular teléfono</string>
-    <string name="phone_try_again">Reintentar</string>
+    <string name="phone_pair">Vincular con el teléfono</string>
+    <string name="phone_try_again">Intentar otra vez</string>
     <string name="phone_forget">Olvidar teléfono</string>
     <string name="phone_fallback_name">teléfono</string>
     <string name="link_no_bluetooth">Este reloj no tiene Bluetooth.</string>
