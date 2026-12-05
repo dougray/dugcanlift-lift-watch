@@ -149,19 +149,19 @@ class SetHeartRates {
  */
 object HeartRateLabels {
     /** "max 142 bpm", or `null` for a set with no figure — which shows nothing at all. */
-    fun set(maxBpm: Int?): String? = maxBpm?.takeIf { it > 0 }?.let { "max $it bpm" }
+    fun set(maxBpm: Int?, words: LiftWords = LiftWords.English): String? =
+        maxBpm?.takeIf { it > 0 }?.let(words::heartRateSet)
 
     /**
      * "Heart rate: average 118 · max 156 bpm", or `null` when neither was measured. One half alone
      * says only that half; the watch always works out both, so that is a phone reading a file.
      */
-    fun session(averageBpm: Int?, maxBpm: Int?): String? {
-        val parts = listOfNotNull(
-            averageBpm?.takeIf { it > 0 }?.let { "average $it" },
-            maxBpm?.takeIf { it > 0 }?.let { "max $it" },
-        )
-        return if (parts.isEmpty()) null else "Heart rate: ${parts.joinToString(" · ")} bpm"
+    fun session(averageBpm: Int?, maxBpm: Int?, words: LiftWords = LiftWords.English): String? {
+        val average = averageBpm?.takeIf { it > 0 }
+        val max = maxBpm?.takeIf { it > 0 }
+        return if (average == null && max == null) null else words.heartRateSession(average, max)
     }
 
-    fun session(heartRate: SessionHeartRate?): String? = session(heartRate?.averageBpm, heartRate?.maxBpm)
+    fun session(heartRate: SessionHeartRate?, words: LiftWords = LiftWords.English): String? =
+        session(heartRate?.averageBpm, heartRate?.maxBpm, words)
 }

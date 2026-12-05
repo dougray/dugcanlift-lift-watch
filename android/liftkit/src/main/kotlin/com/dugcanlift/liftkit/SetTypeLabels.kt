@@ -46,7 +46,7 @@ object SetTypeLabels {
      * lone number is no group — the letters run A, B, C... within the day, and members are numbered
      * from 1.
      */
-    fun labels(groups: List<Int?>): List<GroupLabel?> {
+    fun labels(groups: List<Int?>, words: LiftWords = LiftWords.English): List<GroupLabel?> {
         val runs = ExerciseGroups.runs(groups)
         val sizes = runs.filterNotNull().groupingBy { it }.eachCount()
         val seen = mutableMapOf<Int, Int>()
@@ -57,7 +57,7 @@ object SetTypeLabels {
             seen[g] = n
             val size = sizes.getValue(g)
             GroupLabel(
-                group = (if (size >= 3) "Circuit " else "Superset ") + letter,
+                group = words.group(letter, size),
                 member = "$letter$n",
                 first = n == 1,
                 size = size,
@@ -70,19 +70,24 @@ object SetTypeLabels {
         if (label == null) title else "${label.member} · $title"
 
     /** " drop", " rest-pause", or nothing: said after a set's side. */
-    fun suffix(kind: SetKind?): String = kind?.let { " ${it.label}" } ?: ""
+    fun suffix(kind: SetKind?, words: LiftWords = LiftWords.English): String =
+        kind?.let { " ${words.kind(it)}" } ?: ""
 }
 
 /** The word a set's text ends with: "30 x 8 · L drop". LIFT Android's `SetKind.label`. */
 val SetKind.label: String
-    get() = when (this) {
-        SetKind.DROP -> "drop"
-        SetKind.REST_PAUSE -> "rest-pause"
-    }
+    get() = LiftWords.English.kind(this)
 
 /** The same word standing on a line of its own, under the prescription: "Drop", "Rest-pause". */
-val SetKind.title: String get() = label.replaceFirstChar { it.uppercase() }
+val SetKind.title: String get() = title(LiftWords.English)
+
+/** [title] in [words]: "Descendente" in Spanish. */
+fun SetKind.title(words: LiftWords): String = words.kindTitle(this)
 
 /** Each exercise's group label, parallel to `exercises`. */
 val Plan.groupLabels: List<SetTypeLabels.GroupLabel?>
-    get() = SetTypeLabels.labels(exercises.map { it.group })
+    get() = groupLabels(LiftWords.English)
+
+/** [groupLabels] in [words]: "Superserie A" in Spanish. */
+fun Plan.groupLabels(words: LiftWords): List<SetTypeLabels.GroupLabel?> =
+    SetTypeLabels.labels(exercises.map { it.group }, words)

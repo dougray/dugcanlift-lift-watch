@@ -123,12 +123,15 @@ data class GuidedSession(
      * doing now".
      */
     val positionText: String
-        get() {
-            if (currentExercise == null) return ""
-            val position = "$currentSetNumber/$currentSetCount"
-            val side = currentSide ?: return position
-            return "$position · ${side.shortLabel}"
-        }
+        get() = positionText(LiftWords.English)
+
+    /** [positionText] in [words]: "3/6 · I" in Spanish. */
+    fun positionText(words: LiftWords): String {
+        if (currentExercise == null) return ""
+        val position = "$currentSetNumber/$currentSetCount"
+        val side = currentSide ?: return position
+        return "$position · ${side.shortLabel(words)}"
+    }
 
     /**
      * The side the next set is to be performed on, or `null` when this exercise says nothing about
