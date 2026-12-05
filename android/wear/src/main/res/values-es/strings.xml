@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  First-pass Spanish, needs review by LIFT's testers (2026-12-05).
+
+  NOT REVIEWED: every entry below. Translated from the LIFT superproject's
+  docs/superpowers/specs/2026-12-05-languages-glossary-es.md (Latin American Spanish, tú). A tester's
+  correction goes into that glossary first, then here. Keep each line about as short as the English:
+  a watch face has little room.
+-->
+<resources>
+    <!-- Home -->
+    <string name="home_resume_workout">Reanudar entrenamiento</string>
+    <plurals name="home_resume_detail">
+        <item quantity="one">%1$s · %2$d serie</item>
+        <item quantity="many">%1$s · %2$d series</item>
+        <item quantity="other">%1$s · %2$d series</item>
+    </plurals>
+    <plurals name="home_plan_exercises">
+        <item quantity="one">%d ejercicio</item>
+        <item quantity="many">%d ejercicios</item>
+        <item quantity="other">%d ejercicios</item>
+    </plurals>
+    <plurals name="sets_count">
+        <item quantity="one">%d serie</item>
+        <item quantity="many">%d series</item>
+        <item quantity="other">%d series</item>
+    </plurals>
+    <string name="home_start_workout">Iniciar entrenamiento</string>
+    <string name="home_get_plan">Pedir el plan de hoy</string>
+    <string name="home_refresh_plan">Actualizar plan</string>
+    <string name="home_log_food">Registrar comida</string>
+    <string name="shopping">Compras</string>
+    <string name="home_export">Exportar comidas</string>
+    <plurals name="home_to_export">
+        <item quantity="one">%d por exportar</item>
+        <item quantity="many">%d por exportar</item>
+        <item quantity="other">%d por exportar</item>
+    </plurals>
+    <string name="home_nothing_logged">Nada registrado aún</string>
+    <string name="home_phone">Teléfono</string>
+    <string name="home_not_paired">Sin vincular</string>
+    <string name="effort_toggle">Mostrar esfuerzo como RIR</string>
+    <string name="effort_footer">RIR son las repeticiones en reserva: cuántas más podrías haber hecho. LIFT lo muestra como 10 − RPE y sigue guardando RPE, así que tu registro y tu entrenador leen lo mismo.</string>
+    <plurals name="home_corrupted_logs">
+        <item quantity="one">No se pudo recuperar %d registro dañado</item>
+        <item quantity="many">No se pudieron recuperar %d registros dañados</item>
+        <item quantity="other">No se pudieron recuperar %d registros dañados</item>
+    </plurals>
+
+    <!-- Food: search, amount, meal -->
+    <string name="search_input_label">Comida</string>
+    <string name="search_foods">Buscar comidas</string>
+    <string name="search_no_input">Este reloj no tiene entrada de voz ni teclado para apps.</string>
+    <string name="search_loading">Cargando la biblioteca de comidas…</string>
+    <string name="search_nothing_found">No se encontró nada.</string>
+    <string name="amount_grams_spoken">%s gramos</string>
+    <string name="amount_ounces_spoken">%s onzas</string>
+    <string name="amount_decrease">Restar %s</string>
+    <string name="amount_increase">Sumar %s</string>
+    <string name="amount_switch_to_ounces">Cambiar a onzas</string>
+    <string name="amount_switch_to_grams">Cambiar a gramos</string>
+    <string name="next">Siguiente</string>
+    <string name="meal_which">¿Qué comida?</string>
+    <string name="meal_breakfast">Desayuno</string>
+    <string name="meal_lunch">Almuerzo</string>
+    <string name="meal_dinner">Cena</string>
+    <string name="meal_snack">Refrigerio</string>
+    <string name="meal_logged">Registrado</string>
+
+    <!-- Export -->
+    <string name="export_clear_title">¿Borrar el registro?</string>
+    <string name="export_clear_message">Hazlo solo cuando se hayan escaneado los códigos. Esto no se puede deshacer.</string>
+    <string name="export_empty">Nada registrado aún.</string>
+    <string name="export_confirm_one">¿Lo escaneaste?</string>
+    <string name="export_confirm_all">¿Escaneaste los %d?</string>
+    <string name="export_code_description">Código %1$d de %2$d</string>
+    <string name="export_done_clear">Listo — borrarlos</string>
+    <string name="export_keep_them">Conservarlos</string>
+    <string name="export_clear">Borrar</string>
+    <string name="export_keep">Conservar</string>
+
+    <!-- Shopping -->
+    <string name="shopping_no_list">Abre LIFT en tu teléfono para cargar la lista.</string>
+    <string name="shopping_nothing_to_buy">No hay nada planeado para la próxima semana, así que aún no hay nada que comprar.</string>
+
+    <!-- The guided session -->
+    <string name="session_last">última vez: %s</string>
+    <string name="session_log_set">Registrar serie</string>
+    <string name="session_plan_done">Plan terminado</string>
+    <plurals name="session_sets_of">
+        <item quantity="one">%1$d de %2$d serie</item>
+        <item quantity="many">%1$d de %2$d series</item>
+        <item quantity="other">%1$d de %2$d series</item>
+    </plurals>
+    <string name="session_finish_or_keep">Termina abajo o sigue entrenando fuera del plan.</string>
+    <plurals name="session_sets_logged">
+        <item quantity="one">%d serie registrada</item>
+        <item quantity="many">%d series registradas</item>
+        <item quantity="other">%d series registradas</item>
+    </plurals>
+    <string name="session_sets">Series</string>
+    <string name="session_rest">Descanso</string>
+    <string name="session_finish">Terminar</string>
+    <string name="session_asked">pedido: %s</string>
+    <string name="session_before">antes: %s</string>
+    <string name="session_weight">Peso</string>
+    <string name="session_reps">Reps</string>
+    <string name="session_show_unit">Ver %s</string>
+    <string name="session_side">Lado</string>
+    <string name="rest_heading">DESCANSO</string>
+    <string name="rest_skip">Omitir</string>
+    <string name="rest_start">Iniciar</string>
+    <string name="exercises_no_sets">Sin series aún</string>
+    <string name="exercises_add">Agregar ejercicio</string>
+    <string name="exercises_pick">Ejercicio</string>
+    <string name="free_workout_name">Entrenamiento</string>
+    <string name="summary_heading">Resumen</string>
+    <string name="summary_lifted">%1$d %2$s levantados</string>
+    <plurals name="summary_waiting">
+        <item quantity="one">%d sesión esperando tu teléfono</item>
+        <item quantity="many">%d sesiones esperando tu teléfono</item>
+        <item quantity="other">%d sesiones esperando tu teléfono</item>
+    </plurals>
+    <string name="summary_finish_workout">Terminar entrenamiento</string>
+    <string name="summary_phone_connected">Teléfono conectado</string>
+    <string name="summary_offline_queued">Sin conexión — en cola</string>
+
+    <!-- Words :liftkit writes into a line -->
+    <string name="side_left_short">I</string>
+    <string name="side_right_short">D</string>
+    <plurals name="reps_count">
+        <item quantity="one">%d rep</item>
+        <item quantity="many">%d reps</item>
+        <item quantity="other">%d reps</item>
+    </plurals>
+    <string name="group_superset">Superserie %s</string>
+    <string name="group_circuit">Circuito %s</string>
+    <string name="kind_drop">descendente</string>
+    <string name="kind_rest_pause">descanso-pausa</string>
+    <string name="kind_drop_title">Descendente</string>
+    <string name="kind_rest_pause_title">Descanso-pausa</string>
+    <string name="plan_source_routine">Rutina</string>
+    <string name="plan_source_coach">De tu entrenador</string>
+    <string name="heart_rate_set">máx %d bpm</string>
+    <string name="heart_rate_session_both">Frecuencia cardíaca: promedio %1$d · máx %2$d bpm</string>
+    <string name="heart_rate_session_average">Frecuencia cardíaca: promedio %d bpm</string>
+    <string name="heart_rate_session_max">Frecuencia cardíaca: máx %d bpm</string>
+
+    <!-- Phone (LIFT Link) -->
+    <string name="phone_heading">Teléfono</string>
+    <string name="phone_confirm_code">¿%s muestra este número?</string>
+    <string name="phone_yes_pair">Sí, vincular</string>
+    <string name="phone_no">No</string>
+    <string name="phone_linked_to">Enlazado con %s.</string>
+    <string name="phone_connected_to">Conectado a %s…</string>
+    <string name="phone_your_phone">tu teléfono</string>
+    <string name="phone_waiting_for">Esperando a %s.</string>
+    <string name="phone_open_lift">En tu teléfono, abre LIFT y toca \"Vincular con mi reloj\".</string>
+    <string name="phone_paired_with">Vinculado con %s.</string>
+    <string name="phone_works_alone">LIFT funciona solo. Al vincularlo, tu teléfono puede enviar el entrenamiento del día.</string>
+    <string name="phone_reconnect">Reconectar</string>
+    <string name="phone_pair">Vincular teléfono</string>
+    <string name="phone_try_again">Reintentar</string>
+    <string name="phone_forget">Olvidar teléfono</string>
+    <string name="phone_fallback_name">teléfono</string>
+    <string name="link_no_bluetooth">Este reloj no tiene Bluetooth.</string>
+    <string name="link_bluetooth_off">Activa el Bluetooth.</string>
+    <string name="link_needs_permission">LIFT necesita permiso de Bluetooth.</string>
+    <string name="link_cannot_advertise">Este reloj no puede anunciarse por Bluetooth.</string>
+    <string name="link_busy">El Bluetooth está ocupado. Inténtalo otra vez.</string>
+    <string name="link_would_not_advertise">El Bluetooth no empezó a anunciarse.</string>
+    <string name="link_pairing_refused">Se rechazó la vinculación.</string>
+    <string name="link_error_code">Error del enlace: %s</string>
+</resources>
