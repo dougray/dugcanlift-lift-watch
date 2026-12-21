@@ -222,7 +222,7 @@ class RunHeartRateMode(
     // ---- the one place that talks to Health Services -----------------------------------------------
 
     /** Brings the exercise in line with [wanted], under the mutex so starts and ends never overlap. */
-    private suspend fun reconcile() = clientCalls.withLock {
+    private suspend fun reconcile(): Unit = clientCalls.withLock {
         while (true) {
             val (want, live) = synchronized(lock) { wanted to active }
             when {
