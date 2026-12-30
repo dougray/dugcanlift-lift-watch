@@ -197,4 +197,14 @@
     <string name="face_title_kcal">kcal</string>
     <string name="face_title_set">serie</string>
     <string name="face_allow_short">permitir</string>
+    <string name="home_goals">Metas</string>
+    <string name="home_goals_not_set">Sin definir</string>
+    <string name="goals_title">Metas</string>
+    <string name="goals_calories">Calorías</string>
+    <string name="goals_protein">Proteína (g)</string>
+    <string name="goals_carbs">Carbohidratos (g)</string>
+    <string name="goals_fat">Grasa (g)</string>
+    <string name="goals_steps">Pasos</string>
+    <string name="goals_footnote_unconfirmed">La esfera muestra \"meta sin definir\" hasta que guardes una vez.</string>
+    <string name="goals_save">Guardar</string>
 </resources>

@@ -584,7 +584,7 @@ private fun SecondaryChip(label: String, onClick: () -> Unit) {
 
 /** A label, its value, and a button each side — the shape a crown-less finger needs. */
 @Composable
-private fun Stepper(label: String, value: String, onDown: () -> Unit, onUp: () -> Unit) {
+internal fun Stepper(label: String, value: String, onDown: () -> Unit, onUp: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -197,4 +197,14 @@
     <string name="face_title_kcal">kcal</string>
     <string name="face_title_set">set</string>
     <string name="face_allow_short">allow</string>
+    <string name="home_goals">Goals</string>
+    <string name="home_goals_not_set">Not set</string>
+    <string name="goals_title">Goals</string>
+    <string name="goals_calories">Calories</string>
+    <string name="goals_protein">Protein (g)</string>
+    <string name="goals_carbs">Carbs (g)</string>
+    <string name="goals_fat">Fat (g)</string>
+    <string name="goals_steps">Steps</string>
+    <string name="goals_footnote_unconfirmed">The face shows \"goal not set\" until you save once.</string>
+    <string name="goals_save">Save</string>
 </resources>

@@ -35,6 +35,8 @@ import com.dugcanlift.liftkit.totalSetCount
     onExport: () -> Unit,
     onPhone: () -> Unit,
     onShopping: () -> Unit,
+    goals: GoalsStore,
+    onGoals: () -> Unit,
     onStartPlan: () -> Unit,
     onResume: () -> Unit,
     onFreeWorkout: () -> Unit,
@@ -45,6 +47,7 @@ import com.dugcanlift.liftkit.totalSetCount
     // being invisible.
     var corrupted by remember { mutableStateOf(log.quarantineDiscardedCount) }
     var plan by remember { mutableStateOf(session.todaysPlan()) }
+    var goalsState by remember { mutableStateOf(goals.state) }
     val draft by session.draft.collectAsState()
     val effort by session.effort.collectAsState()
     // A plan arrives over the radio while this screen is the one showing -- that is the whole point
@@ -58,6 +61,7 @@ import com.dugcanlift.liftkit.totalSetCount
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 count = log.entries.size; corrupted = log.quarantineDiscardedCount
+                goalsState = goals.state
                 plan = session.todaysPlan()
             }
         }
@@ -137,6 +141,16 @@ import com.dugcanlift.liftkit.totalSetCount
             // The phone's shopping list (LIFT Link version 6), offered whether or not one has arrived:
             // the screen says how to get it.
             item { Chip(onClick = onShopping, label = { Text(stringResource(R.string.shopping)) }, colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.fillMaxWidth()) }
+            // The daily goals the LIFT Face measures against: "Not set" until the Goals screen is saved once.
+            item {
+                Chip(onClick = onGoals, label = { Text(stringResource(R.string.home_goals)) },
+                     secondaryLabel = {
+                         val key = goalsHomeSubtitleKey(goalsState)
+                         Text(if (key == R.string.home_goals_not_set) stringResource(key)
+                              else stringResource(key, faceWords().number(goalsState.goals.kcal)))
+                     },
+                     colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.fillMaxWidth())
+            }
             // "Nothing logged yet" means exactly that: since 2026-09-13 nothing is hidden by age,
             // so a non-empty log always has something to export.
             item { Chip(onClick = onExport, label = { Text(stringResource(R.string.home_export)) },
