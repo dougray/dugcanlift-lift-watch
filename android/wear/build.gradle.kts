@@ -107,6 +107,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.wear.input)
     implementation(libs.androidx.health.services.client)
+    implementation(libs.androidx.watchface.complications.data.source)
     implementation(libs.wear.compose.material)
     implementation(libs.wear.compose.foundation)
     implementation(libs.wear.compose.navigation)

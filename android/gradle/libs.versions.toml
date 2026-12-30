@@ -8,6 +8,7 @@ composeBom = "2026.12.00"
 activityCompose = "1.10.1"
 wearInput = "1.2.0"
 healthServices = "1.1.0"
+watchfaceComplications = "1.3.0"
 # Not a dependency of this app's code: a floor for the Guava that Health Services brings in.
 # See the constraint in wear/build.gradle.kts.
 guava = "33.8.0-android"
@@ -31,6 +32,7 @@ androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "u
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 androidx-wear-input = { group = "androidx.wear", name = "wear-input", version.ref = "wearInput" }
 androidx-health-services-client = { group = "androidx.health", name = "health-services-client", version.ref = "healthServices" }
+androidx-watchface-complications-data-source = { group = "androidx.wear.watchface", name = "watchface-complications-data-source", version.ref = "watchfaceComplications" }
 guava = { group = "com.google.guava", name = "guava", version.ref = "guava" }
 zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }

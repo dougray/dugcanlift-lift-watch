@@ -137,6 +137,16 @@ and the prescription formatting. `:wear` lays them out and owns the radio.
   number on screen, so under RIR plus is half a point less RPE, and minus past
   the smallest number shown is the dash. Nothing stored or sent changes.
 
+- **The complication data source is AndroidX, and its tree was read first.**
+  `androidx.wear.watchface:watchface-complications-data-source:1.3.0` (the
+  `-ktx` artifact is not used) is how the LIFT Face reaches a watch face. Its
+  dependency tree was resolved and read before it was added: every node new to
+  the release runtime classpath is `androidx.*`; `kotlin-stdlib`,
+  `kotlinx-coroutines` and `jspecify` were already there. It adds no permission,
+  service or provider to the merged manifest, only two optional `uses-library`
+  lines (`com.google.android.wearable`, `wear-sdk`), and about 25 AndroidX
+  libraries to the APK (the preference library brings appcompat and fragment).
+
 **Known gaps**, deliberately: nothing holds the link through a screen-off session
 (that wants a `connectedDevice` foreground service, which is its own change with
 its own battery measurement), and Guava rides in behind Health Services with
