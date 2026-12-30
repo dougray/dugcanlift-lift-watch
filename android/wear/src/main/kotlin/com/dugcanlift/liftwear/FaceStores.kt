@@ -5,6 +5,7 @@ import android.util.Base64
 import com.dugcanlift.liftkit.face.GoalsState
 import com.dugcanlift.liftkit.face.LedgerStorage
 import com.dugcanlift.liftkit.face.FaceGoals
+import com.dugcanlift.liftkit.face.StepsReading
 
 /** The face's own preferences file, apart from the food log's: nothing the log does can reach it. */
 private const val FACE_PREFS = "liftwear_face"
@@ -54,5 +55,29 @@ class GoalsStore(context: Context) {
     private companion object {
         const val KCAL = "goal_kcal"; const val PROTEIN = "goal_protein"; const val CARBS = "goal_carbs"
         const val FAT = "goal_fat"; const val STEPS = "goal_steps"; const val CONFIRMED = "goals_confirmed"
+    }
+}
+
+/**
+ * The latest daily step count Health Services delivered, and the local day it was for: one reading,
+ * overwritten, because the face only ever shows today's number. Kept on the watch, in the face's own
+ * preferences file, and never sent anywhere.
+ */
+class StepsStore(context: Context) {
+    private val prefs = context.applicationContext.getSharedPreferences(FACE_PREFS, Context.MODE_PRIVATE)
+
+    val reading: StepsReading?
+        get() {
+            val day = prefs.getString(DAY, null) ?: return null
+            if (!prefs.contains(COUNT)) return null
+            return StepsReading(day, prefs.getInt(COUNT, 0), prefs.getLong(AT, 0L))
+        }
+
+    fun save(reading: StepsReading) {
+        prefs.edit().putString(DAY, reading.dayKey).putInt(COUNT, reading.steps).putLong(AT, reading.atEpochSeconds).commit()
+    }
+
+    private companion object {
+        const val DAY = "steps_day"; const val COUNT = "steps_count"; const val AT = "steps_at"
     }
 }

@@ -76,11 +76,12 @@ internal object FaceTimeline {
         val goals = GoalsStore(context).state
         val today = dayKey(nowMillis / 1000, zone)
         val pendingTap = tap(FaceRouting.FOOD_LOG)
-        val lines = FaceState.day(ledger.totals(today), goals, StepsState.Unavailable, today, words)
+        val steps = StepsFeed(context)
+        val lines = FaceState.day(ledger.totals(today), goals, steps.state(today), today, words)
         val midnight = midnightAfter(nowMillis, zone)
         // From midnight the face is the next day's, read from that day's own ledger, so 00:05 never shows yesterday.
         val tomorrow = dayKey(midnight / 1000, zone)
-        val next = FaceState.day(ledger.totals(tomorrow), goals, StepsState.Unavailable, tomorrow, words)
+        val next = FaceState.day(ledger.totals(tomorrow), goals, steps.state(tomorrow), tomorrow, words)
         return ComplicationDataTimeline(
             FaceComplicationContent.build(type, lines, pendingTap, words, nowMillis),
             listOf(entry(midnight, FaceComplicationContent.build(type, next, pendingTap, words, midnight))),

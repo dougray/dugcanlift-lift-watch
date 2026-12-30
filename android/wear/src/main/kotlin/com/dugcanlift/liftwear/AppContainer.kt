@@ -21,6 +21,9 @@ class AppContainer(
     /** The lifter's goals for the face; unconfirmed until the Goals screen is saved once. */
     val goals: GoalsStore = GoalsStore(context)
 
+    /** Today's steps from Health Services, for the face. Registered by the activity once the permission is held. */
+    val steps: StepsFeed = StepsFeed(context, StepsStore(context), complications)
+
     /**
      * Logs a food. The food log is written first and is never put at risk by the ledger: a ledger
      * that throws loses the face a number, never the lifter a food.

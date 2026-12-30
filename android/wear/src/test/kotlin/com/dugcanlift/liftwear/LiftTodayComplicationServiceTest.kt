@@ -116,4 +116,38 @@ class LiftTodayComplicationServiceTest {
         assertNotNull(s.getPreviewData(ComplicationType.SHORT_TEXT))
         assertTrue(s.getPreviewData(ComplicationType.RANGED_VALUE) is RangedValueComplicationData)
     }
+
+    // ---- steps ---------------------------------------------------------------------------------------
+
+    private fun shortText(d: ComplicationData, at: Instant): Pair<String, String?> {
+        val c = d as ShortTextComplicationData
+        return c.text.getTextAt(res, at).toString() to c.title?.getTextAt(res, at)?.toString()
+    }
+
+    private fun grantSteps() {
+        org.robolectric.Shadows.shadowOf(ctx as android.app.Application).grantPermissions(android.Manifest.permission.ACTIVITY_RECOGNITION)
+    }
+
+    @Test fun `the short slot shows today's steps once they are allowed and known`() {
+        val now = at("2026-12-29T12:00:00-06:00")
+        grantSteps()
+        StepsStore(ctx).save(StepsReading("2026-12-29", 6240, now.toEpochSecond()))
+        assertEquals("6,240" to "steps", shortText(timeline(service(now), ComplicationType.SHORT_TEXT).defaultComplicationData, now.toInstant()))
+    }
+
+    @Test fun `without the permission the short slot says allow, never a zero`() {
+        val now = at("2026-12-29T12:00:00-06:00")
+        StepsStore(ctx).save(StepsReading("2026-12-29", 6240, now.toEpochSecond()))
+        assertEquals("allow" to "steps", shortText(timeline(service(now), ComplicationType.SHORT_TEXT).defaultComplicationData, now.toInstant()))
+    }
+
+    @Test fun `after midnight yesterday's count is not today's`() {
+        val now = at("2026-12-29T12:00:00-06:00")
+        grantSteps()
+        StepsStore(ctx).save(StepsReading("2026-12-29", 6240, now.toEpochSecond()))
+        val t = timeline(service(now), ComplicationType.SHORT_TEXT)
+        val midnight = t.timelineEntries.single()
+        // The next day's entry has no reading of its own yet: the title falls back, the number is never carried over.
+        assertNotEquals("6,240", shortText(midnight.complicationData, midnight.validity.start).first)
+    }
 }

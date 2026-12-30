@@ -204,6 +204,8 @@
     <string name="goals_protein">Proteína (g)</string>
     <string name="goals_carbs">Carbohidratos (g)</string>
     <string name="goals_fat">Grasa (g)</string>
+    <string name="goals_allow_steps">Permitir pasos</string>
+    <string name="goals_steps_note">Los pasos se quedan en este reloj.</string>
     <string name="goals_steps">Pasos</string>
     <string name="goals_footnote_unconfirmed">La esfera muestra \"meta sin definir\" hasta que guardes una vez.</string>
     <string name="goals_save">Guardar</string>

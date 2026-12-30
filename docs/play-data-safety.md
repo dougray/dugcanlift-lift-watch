@@ -59,6 +59,10 @@ Play's definitions matter for the answers below:
   memory only**, six minutes of them (`SetHeartRates.kt`); what is stored is the
   highest bpm around each set and the session's average and highest, on the
   session (`FinishedSessionBuilder.kt`).
+- **Fitness info: daily steps.** Today's step count from Health Services, only
+  when the lifter has tapped "Allow steps" (`StepsFeed.kt`). One number and its
+  day, kept in app-private SharedPreferences (`StepsStore`), shown on the watch
+  face, and never sent: it is in neither the QR export nor LIFT Link.
 - **Leaves the watch only by user action**, neither of which is collection:
   - **QR export**: the user opens Export and the food log is drawn on the
     watch's own screen as QR codes (`StandaloneExport.kt`, `ExportScreen.kt`)
@@ -99,6 +103,7 @@ The release APK declares exactly these (`PermissionsPinTest.expected`):
 | `BODY_SENSORS` (`maxSdkVersion=35`) | Heart rate during a session, up to Wear OS 5.1. Runtime. | `AndroidManifest.xml`; `HeartRateRecorder.heartRatePermission` |
 | `android.permission.health.READ_HEART_RATE` | Heart rate during a session from Wear OS 6 (API 36), which replaced `BODY_SENSORS` for apps targeting 36 or higher (this one targets 37). Runtime. | `AndroidManifest.xml`; `HeartRateRecorder.heartRatePermission` |
 | `VIBRATE` | The two-pulse buzz at the end of a rest interval. Install-time. | `AndroidManifest.xml`; `Haptics.kt` (`buzzRestOver`) |
+| `android.permission.ACTIVITY_RECOGNITION` | Today's step count, from Health Services, for the watch face's steps line (`StepsFeed.kt`, `StepsListenerService`). Runtime, asked once from the Goals screen's "Allow steps" button, never by the complication and never at install. The count is kept on the watch (`StepsStore`, SharedPreferences), is never sent anywhere (not in the LIFT Link payloads, not in an export) and is replaced by each new reading. A refused permission costs the steps line and nothing else. | `AndroidManifest.xml`; `StepsFeed.kt`; `GoalsScreen.kt` |
 | `com.dugcanlift.liftwear.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Not a request to the user: AndroidX Core declares this signature-level permission and holds it itself, so a receiver registered not-exported on older Android is protected from other apps. | merged manifest; `PermissionsPinTest` |
 
 Refusing a runtime permission costs only its feature: without Bluetooth the

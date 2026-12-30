@@ -204,6 +204,8 @@
     <string name="goals_protein">Protein (g)</string>
     <string name="goals_carbs">Carbs (g)</string>
     <string name="goals_fat">Fat (g)</string>
+    <string name="goals_allow_steps">Allow steps</string>
+    <string name="goals_steps_note">Steps stay on this watch.</string>
     <string name="goals_steps">Steps</string>
     <string name="goals_footnote_unconfirmed">The face shows \"goal not set\" until you save once.</string>
     <string name="goals_save">Save</string>

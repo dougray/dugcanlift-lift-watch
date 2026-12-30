@@ -1,10 +1,14 @@
 package com.dugcanlift.liftwear
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.*
@@ -37,10 +41,16 @@ fun goalsHomeSubtitleKey(state: GoalsState): Int =
     if (state.effective == null) R.string.home_goals_not_set else R.string.face_calories_total
 
 @Composable
-fun GoalsScreen(store: GoalsStore, refresh: ComplicationRefresher, onDone: () -> Unit) {
+fun GoalsScreen(store: GoalsStore, refresh: ComplicationRefresher, steps: StepsFeed? = null, onDone: () -> Unit) {
     val model = remember { GoalsScreenModel(store, refresh) }
     val words = faceWords()
     val list = rememberScalingLazyListState()
+    val scope = rememberCoroutineScope()
+    var stepsAllowed by remember { mutableStateOf(steps?.permitted ?: true) }
+    val askForSteps = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        stepsAllowed = granted
+        if (granted && steps != null) scope.launch { steps.register(); refresh.refresh() }
+    }
     val rows = listOf(
         GoalField.KCAL to R.string.goals_calories, GoalField.PROTEIN to R.string.goals_protein,
         GoalField.CARBS to R.string.goals_carbs, GoalField.FAT to R.string.goals_fat, GoalField.STEPS to R.string.goals_steps,
@@ -60,6 +70,15 @@ fun GoalsScreen(store: GoalsStore, refresh: ComplicationRefresher, onDone: () ->
                         onDown = { model.adjust(field, -1) }, onUp = { model.adjust(field, 1) },
                     )
                 }
+            }
+            // Asked here, by a button, once: the complication never asks, and nothing asks at install.
+            if (!stepsAllowed) item {
+                Chip(
+                    onClick = { askForSteps.launch(Manifest.permission.ACTIVITY_RECOGNITION) },
+                    label = { Text(stringResource(R.string.goals_allow_steps)) },
+                    secondaryLabel = { Text(stringResource(R.string.goals_steps_note)) },
+                    colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.fillMaxWidth(),
+                )
             }
             if (!model.confirmed) item {
                 Text(

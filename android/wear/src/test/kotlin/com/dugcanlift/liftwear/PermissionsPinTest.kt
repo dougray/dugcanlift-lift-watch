@@ -40,6 +40,9 @@ class PermissionsPinTest {
         // up to Wear OS 5.1, the granular READ_HEART_RATE from Wear OS 6 (API 36), which replaced it.
         "android.permission.BODY_SENSORS maxSdkVersion=35",
         "android.permission.health.READ_HEART_RATE",
+        // Today's steps for the watch face, through Health Services (StepsFeed): asked once, from the
+        // Goals screen, never at install, kept on the watch.
+        "android.permission.ACTIVITY_RECOGNITION",
         // The buzz at the end of a rest. Install-time: it asks the person nothing.
         "android.permission.VIBRATE",
         // Not a request to the user or to the system: androidx.core declares this signature-level

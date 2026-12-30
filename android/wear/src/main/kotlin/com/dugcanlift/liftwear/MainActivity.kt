@@ -51,6 +51,8 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 AskForHeartRateOnce(container)
+                // Registers for daily steps when the permission is held and the watch can report them; otherwise a no-op.
+                LaunchedEffect(Unit) { container.steps.register() }
                 SwipeDismissableNavHost(navController = nav, startDestination = Routes.HOME) {
                     composable(Routes.HOME) {
                         HomeScreen(
@@ -88,7 +90,7 @@ class MainActivity : ComponentActivity() {
                     composable(Routes.AMOUNT) { AmountScreen(draft) { nav.navigate(Routes.MEAL) } }
                     composable(Routes.MEAL) { MealScreen(draft, container::logFood) { nav.popBackStack(Routes.HOME, inclusive = false) } }
                     composable(Routes.EXPORT) { ExportScreen(container.log) { nav.popBackStack() } }
-                    composable(Routes.GOALS) { GoalsScreen(container.goals, container.complications) { nav.popBackStack() } }
+                    composable(Routes.GOALS) { GoalsScreen(container.goals, container.complications, container.steps) { nav.popBackStack() } }
                     composable(Routes.SHOPPING) { ShoppingScreen(container.shopping, container::toggleShopping) }
                     composable(Routes.PHONE) { PhoneLinkScreen(container.phoneLink, container.linkStore) { nav.popBackStack() } }
 
