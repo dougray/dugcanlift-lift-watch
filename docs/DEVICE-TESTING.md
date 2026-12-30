@@ -14,9 +14,12 @@ What does need a device or emulator:
 
 ```bash
 # an emulator, if you don't have a watch paired
-~/Library/Android/sdk/emulator/emulator -avd Wear_Round &
+# (SDK: ~/Library/Android/sdk with Android Studio, /opt/homebrew/share/android-commandlinetools
+# with command-line tools; JDK 21: Android Studio's, or /opt/homebrew/opt/openjdk@21)
+$ANDROID_HOME/emulator/emulator -avd Wear_Round &
 cd android && JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
   ./gradlew :wear:installDebug
+# with a physical watch also paired, name the emulator on every adb call: adb -s emulator-5554 ...
 ```
 
 - **Log a food with the phone disconnected**, or with no phone ever paired.
@@ -59,7 +62,7 @@ What to check, and what it looked like on `Wear_Round`:
 
 - **The three slots fill from LIFT with no picking**: the wide slot is the headline and
   detail (`361 / 1,748 kcal`, `P 0/160  C 0/167  F 40/49`), the small slot is calories
-  until steps (Task 9) are wired, the bezel arc is calories against the goal.
+  until steps are allowed (then it is today's steps), the bezel arc is calories against the goal.
 - **No goals confirmed**: the arc is empty (no data), the text reads `0 kcal`, never a
   made-up goal.
 - **A food logged, a goals save, a set and a rest** each update the face at once.
@@ -72,6 +75,12 @@ What to check, and what it looked like on `Wear_Round`:
 - **Over goal** (`1,805 / 1,748 kcal`): the arc fills and stops, in the same rust as the
   rest of the arc. Version 1 cannot tint it from the data (the value is clamped to the
   goal), so there is no red; the text carries it.
+- **Steps**: revoke the permission (`adb -s emulator-5554 shell pm revoke com.dugcanlift.liftwear
+  android.permission.ACTIVITY_RECOGNITION`) and the small slot reads `allow`, never `0`; tap
+  **Allow steps** at the foot of the Goals screen and accept; then
+  `adb -s emulator-5554 shell am broadcast -a whs.USE_SYNTHETIC_PROVIDERS com.google.android.wearable.healthservices`
+  and `... -a whs.synthetic.user.START_WALKING ...` deliver a count within about 90 seconds
+  (`STOP_WALKING` and `whs.USE_SENSOR_PROVIDERS` put it back).
 - **XML errors**: `adb -s emulator-5554 logcat -d | grep DWF:` shows the face's own parse
   warnings (a bad time format was caught this way).
 
