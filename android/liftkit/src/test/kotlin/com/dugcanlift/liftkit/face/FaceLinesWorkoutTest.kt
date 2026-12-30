@@ -38,6 +38,13 @@ class FaceLinesWorkoutTest {
         assertEquals("set", f.shortTitle)
     }
 
+    @Test fun `the prescription is carried on its own so a surface can put its own countdown beside it`() {
+        val rest = RestTimer(90, startedAtMillis = now - 18_000)
+        assertEquals("185 x 8", workout(snap(guided(benchPlan, 2), rest)).prescription)
+        assertNull(workout(snap(null)).prescription)
+        assertNull(FaceState.day(DayTotals.EMPTY, GoalsState(), StepsState.Unavailable, "2026-12-29").prescription)
+    }
+
     @Test fun `no rest running leaves the prescription alone and no end time`() {
         val f = workout(snap(guided(benchPlan, 2)))
         assertEquals("185 x 8", f.detail)
@@ -92,6 +99,8 @@ class FaceLinesWorkoutTest {
     @Test fun `a completed plan says so and offers no set position`() {
         val f = workout(snap(guided(benchPlan, 4)))
         assertEquals("Push · all sets done", f.headline)
+        assertEquals("a short slot cannot hold a sentence", "4/4", f.shortText)
+        assertEquals("set", f.shortTitle)
         assertNull(f.progress)
         assertNull(f.restEndsAtEpochMillis)
     }

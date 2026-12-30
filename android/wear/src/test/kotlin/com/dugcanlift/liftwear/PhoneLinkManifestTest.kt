@@ -112,4 +112,34 @@ class PhoneLinkManifestTest {
     private companion object {
         const val ANDROID = "http://schemas.android.com/apk/res/android"
     }
+
+    // ---- the LIFT Today complication data source --------------------------------------------------
+
+    private val service: Element by lazy {
+        val nodes = manifest.getElementsByTagName("service")
+        (0 until nodes.length).map { nodes.item(it) as Element }
+            .single { it.getAttributeNS(ANDROID, "name") == ".LiftTodayComplicationService" }
+    }
+
+    private fun serviceMeta(name: String): String? {
+        val nodes = service.getElementsByTagName("meta-data")
+        return (0 until nodes.length).map { nodes.item(it) as Element }
+            .firstOrNull { it.getAttributeNS(ANDROID, "name") == name }?.getAttributeNS(ANDROID, "value")
+    }
+
+    @Test fun `the data source is exported only behind the system's bind permission`() {
+        assertEquals("true", service.getAttributeNS(ANDROID, "exported"))
+        assertEquals("com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER", service.getAttributeNS(ANDROID, "permission"))
+        val actions = service.getElementsByTagName("action")
+        assertEquals(listOf("android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST"),
+            (0 until actions.length).map { (actions.item(it) as Element).getAttributeNS(ANDROID, "name") })
+    }
+
+    @Test fun `it supports exactly long text, short text and ranged value`() {
+        assertEquals("LONG_TEXT,SHORT_TEXT,RANGED_VALUE", serviceMeta("android.support.wearable.complications.SUPPORTED_TYPES"))
+    }
+
+    @Test fun `it is push-only, never polled`() {
+        assertEquals("0", serviceMeta("android.support.wearable.complications.UPDATE_PERIOD_SECONDS"))
+    }
 }

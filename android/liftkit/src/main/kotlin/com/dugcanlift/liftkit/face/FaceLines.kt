@@ -7,6 +7,7 @@ import com.dugcanlift.liftkit.WeightUnit
 import com.dugcanlift.liftkit.headline
 import com.dugcanlift.liftkit.link.PrescribedSet
 import com.dugcanlift.liftkit.shortLabel
+import com.dugcanlift.liftkit.totalSetCount
 
 enum class FaceMode { DAY, WORKOUT }
 
@@ -29,6 +30,8 @@ data class FaceLines(
     val overGoal: Boolean,
     val shortText: String,
     val shortTitle: String?,
+    /** The set's own prescription, apart from any rest text, so a surface can draw its own countdown beside it. */
+    val prescription: String? = null,
 )
 
 object FaceState {
@@ -97,7 +100,7 @@ object FaceState {
             return FaceLines(
                 mode = FaceMode.WORKOUT, headline = words.allSetsDone(guided.plan.name), detail = null, steps = null,
                 source = null, restEndsAtEpochMillis = null, progress = null, overGoal = false,
-                shortText = words.allSetsDone(guided.plan.name), shortTitle = null,
+                shortText = "${guided.completedSetCount}/${guided.plan.totalSetCount}", shortTitle = words.setTitle(),
             )
         }
 
@@ -116,7 +119,7 @@ object FaceState {
                 restEndsAtEpochMillis = restEnd,
                 progress = FaceProgress(guided.completedSets(guided.exerciseIndex).toFloat(), count.toFloat()),
                 overGoal = false,
-                shortText = "$number/$count", shortTitle = words.setTitle(),
+                shortText = "$number/$count", shortTitle = words.setTitle(), prescription = prescription,
             )
         }
 
@@ -130,7 +133,7 @@ object FaceState {
         return FaceLines(
             mode = FaceMode.WORKOUT, headline = words.freestyleHeadline(number), detail = detail, steps = null,
             source = null, restEndsAtEpochMillis = restEnd, progress = null, overGoal = false,
-            shortText = words.number(number), shortTitle = words.setTitle(),
+            shortText = words.number(number), shortTitle = words.setTitle(), prescription = lastLine,
         )
     }
 }

@@ -14,14 +14,42 @@ import androidx.navigation.navArgument
 import androidx.wear.compose.navigation.*
 
 class MainActivity : ComponentActivity() {
+    /** What the complication's tap asked for, until the nav graph has acted on it once. */
+    private val requested = androidx.compose.runtime.mutableStateOf<String?>(null)
+
+    private fun takeRequest(intent: android.content.Intent?) {
+        requested.value = intent?.getStringExtra(FaceRouting.EXTRA)
+        // Consumed: a recreated activity reads this same intent and must not route a second time.
+        intent?.removeExtra(FaceRouting.EXTRA)
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        takeRequest(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val container = AppContainer.get(this)
+        if (savedInstanceState == null) takeRequest(intent)
         setContent {
             LiftWearTheme {
                 val nav = rememberSwipeDismissableNavController()
                 val draft = remember { Draft() }
                 KeepTheLinkUpWhilePaired(container)
+                // A tap on the LIFT Today complication: decided now, from what is true now.
+                val request = requested.value
+                LaunchedEffect(request) {
+                    if (request == null) return@LaunchedEffect
+                    requested.value = null
+                    when (FaceRouting.resolve(request, container.session.draft.value != null, container.session.guided.value != null)) {
+                        FaceDestination.FOOD_LOG -> nav.navigate(Routes.SEARCH)
+                        FaceDestination.SESSION -> nav.navigate(Routes.SESSION)
+                        FaceDestination.EXERCISES -> nav.navigate(Routes.EXERCISES)
+                        null -> Unit
+                    }
+                }
                 AskForHeartRateOnce(container)
                 SwipeDismissableNavHost(navController = nav, startDestination = Routes.HOME) {
                     composable(Routes.HOME) {
