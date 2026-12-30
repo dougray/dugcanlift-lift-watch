@@ -63,6 +63,13 @@ class FaceComplicationContentTest {
         assertTrue("the words still say it is over", text(over.contentDescription)!!.startsWith("2,400 / 2,300 kcal"))
     }
 
+    @Test fun `the arc is labeled with calories, never with steps`() {
+        listOf(StepsState.Count(6240), StepsState.Unauthorized, StepsState.Unavailable).forEach { steps ->
+            val r = build(ComplicationType.RANGED_VALUE, day(steps = steps)) as RangedValueComplicationData
+            assertEquals("1,420", text(r.text)); assertEquals("kcal", text(r.title))
+        }
+    }
+
     @Test fun `ranged value with no goal is NoData, never a zero arc`() {
         val d = build(ComplicationType.RANGED_VALUE, day(g = GoalsState()))
         assertTrue(d is NoDataComplicationData)

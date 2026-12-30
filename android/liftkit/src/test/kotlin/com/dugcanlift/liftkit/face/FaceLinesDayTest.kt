@@ -105,4 +105,16 @@ class FaceLinesDayTest {
         assertEquals("1,420 kcal", f.headline)
         assertNull(f.progress)
     }
+
+    @Test fun `the arc's own text is calories, whatever the short slot says about steps`() {
+        val totals = DayTotals(874.0, 50.0, 90.0, 20.0, entryCount = 2)
+        val goals = GoalsState(FaceGoals.DEFAULT, confirmed = true)
+        val withSteps = FaceState.day(totals, goals, StepsState.Count(6240), "2026-12-29")
+        assertEquals("6,240", withSteps.shortText)
+        assertEquals("874", withSteps.progressText)
+        assertEquals("kcal", withSteps.progressTitle)
+        val noPermission = FaceState.day(totals, goals, StepsState.Unauthorized, "2026-12-29")
+        assertEquals("874", noPermission.progressText)
+        assertEquals("kcal", noPermission.progressTitle)
+    }
 }

@@ -15,6 +15,8 @@ import com.dugcanlift.liftkit.face.StepsReading
 import com.dugcanlift.liftkit.face.StepsState
 import com.dugcanlift.liftkit.face.resolve
 import kotlinx.coroutines.CancellationException
+import android.os.SystemClock
+import java.time.Instant
 import java.time.ZoneId
 
 /** Where daily steps come from: the platform's Health Services, or a test's fake. */
@@ -22,7 +24,11 @@ interface StepsSource {
     /** Whether this watch's Health Services can report [DataType.STEPS_DAILY] passively. */
     suspend fun supportsDailySteps(): Boolean
 
-    /** Asks the platform to deliver daily steps to [StepsListenerService], now and after a reboot. */
+    /**
+     * Asks the platform to deliver daily steps to [StepsListenerService]. The registration does not
+     * survive a reboot (Health Services drops passive registrations), so it is made again every time
+     * the app opens; until then a restarted watch shows the last count or falls back to calories.
+     */
     suspend fun listen()
 }
 
@@ -92,12 +98,24 @@ class StepsFeed(
     fun permissionLost() = refresh.refresh()
 }
 
+/**
+ * The newest daily total in a delivery and the moment it was **counted**. Health Services batches
+ * background delivery, so 9,000 steps counted at 23:55 can arrive at 00:03; stamping it with the
+ * arrival time would file yesterday's count under today. Each point's own end time (a duration from
+ * boot, turned into an instant by [bootInstant]) is what the day is decided on.
+ */
+internal fun latestDailySteps(dataPoints: DataPointContainer, bootInstant: Instant): Pair<Int, Long>? {
+    val latest = dataPoints.getData(DataType.STEPS_DAILY).maxByOrNull { it.endDurationFromBoot } ?: return null
+    val steps = latest.value.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+    return steps to latest.getEndInstant(bootInstant).epochSecond
+}
+
 /** Health Services' delivery point for [DataType.STEPS_DAILY]. Bound only by the system's own permission. */
 class StepsListenerService : PassiveListenerService() {
     override fun onNewDataPointsReceived(dataPoints: DataPointContainer) {
-        val latest = dataPoints.getData(DataType.STEPS_DAILY).maxByOrNull { it.endDurationFromBoot } ?: return
-        val steps = latest.value.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
-        StepsFeed(this).onSteps(steps, System.currentTimeMillis() / 1000)
+        val bootInstant = Instant.now().minusMillis(SystemClock.elapsedRealtime())
+        val (steps, countedAt) = latestDailySteps(dataPoints, bootInstant) ?: return
+        StepsFeed(this).onSteps(steps, countedAt)
     }
 
     override fun onPermissionLost() = StepsFeed(this).permissionLost()

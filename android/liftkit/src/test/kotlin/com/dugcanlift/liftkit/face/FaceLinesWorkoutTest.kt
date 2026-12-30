@@ -83,6 +83,14 @@ class FaceLinesWorkoutTest {
         assertNull(f.progress)
     }
 
+    @Test fun `freestyle shows the most recently logged set, not the last exercise in the list`() {
+        var d = draft().addExercise("ref1", "Bench press", null, 1_001) { "ex1" }
+        d = d.addExercise("ref2", "Row", null, 1_002) { "ex2" }
+        d = d.logSet("ex2", 27.2155422, 12, rpe = null, nowEpochSeconds = 1_003) { "s1" }   // Row 60 x 12 first
+        d = d.logSet("ex1", 45.359237, 5, rpe = null, nowEpochSeconds = 1_004) { "s2" }    // Bench 100 x 5 after
+        assertEquals("100 x 5", workout(snap(null, d = d)).detail)
+    }
+
     @Test fun `freestyle with nothing logged leaves the detail out, never a dash`() {
         val f = workout(snap(null))
         assertEquals("Freestyle · set 1", f.headline)

@@ -32,6 +32,13 @@ data class FaceLines(
     val shortTitle: String?,
     /** The set's own prescription, apart from any rest text, so a surface can draw its own countdown beside it. */
     val prescription: String? = null,
+    /**
+     * What an arc's own text says, when that differs from [shortText]. In day mode the arc is calories
+     * against the goal, so its text is calories even while the short slot shows steps; null means
+     * "same as [shortText]" (the workout's set position).
+     */
+    val progressText: String? = null,
+    val progressTitle: String? = null,
 )
 
 object FaceState {
@@ -71,6 +78,8 @@ object FaceState {
             overGoal = effective != null && eaten > effective.kcal,
             shortText = shortText,
             shortTitle = shortTitle,
+            progressText = words.number(eaten),
+            progressTitle = words.caloriesTitle(),
         )
     }
 
@@ -125,7 +134,10 @@ object FaceState {
 
         val draft = snapshot.draft
         val number = draft.totalSetCount + 1
-        val last = draft.exercises.lastOrNull { it.sets.isNotEmpty() }?.sets?.last()
+        // The set logged most recently, not the last exercise in the list: a lifter who goes back to an
+        // earlier lift must see that set. A tie (or no timestamps) falls back to list order, later first.
+        val last = draft.exercises.flatMap { it.sets }
+            .withIndex().maxWithOrNull(compareBy({ it.value.completedAtEpochSeconds ?: Long.MIN_VALUE }, { it.index }))?.value
         val lastLine = last?.let {
             PrescribedSet(weightKg = it.weightKg.takeIf { w -> w > 0.0 }, reps = it.reps.takeIf { r -> r > 0 })
         }?.takeIf { it.weightKg != null || it.reps != null }?.headline(unit, words = liftWords)

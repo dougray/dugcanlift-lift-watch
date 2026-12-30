@@ -31,8 +31,8 @@ object FaceComplicationContent {
                 // No goal means no arc: a zero arc would claim the lifter has eaten nothing against a goal.
                 if (progress == null || progress.max <= 0f) NoDataComplicationData()
                 else RangedValueComplicationData.Builder(progress.value.coerceIn(0f, progress.max), 0f, progress.max, description)
-                    .setText(plain(lines.shortText))
-                    .also { b -> lines.shortTitle?.let { b.setTitle(plain(it)) } }
+                    .setText(plain(lines.progressText ?: lines.shortText))
+                    .also { b -> (lines.progressTitle ?: lines.shortTitle)?.let { b.setTitle(plain(it)) } }
                     .setTapAction(tap)
                     .build()
             }

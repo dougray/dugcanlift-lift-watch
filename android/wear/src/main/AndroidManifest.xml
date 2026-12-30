@@ -78,6 +78,14 @@
                 android:value="0" />
         </service>
 
+        <!-- The clock or timezone changed: the face must read its day again. System broadcasts only. -->
+        <receiver android:name=".ClockChangeReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Health Services delivers the day's step count here. Exported because the system binds to
              it, and only behind Health Services' own binding permission. -->
         <service

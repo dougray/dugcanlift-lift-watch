@@ -4,6 +4,11 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.dugcanlift.liftkit.face.StepsReading
 import com.dugcanlift.liftkit.face.StepsState
+import androidx.health.services.client.data.DataPointContainer
+import androidx.health.services.client.data.DataType
+import androidx.health.services.client.data.IntervalDataPoint
+import java.time.Duration
+import java.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Before
@@ -107,5 +112,26 @@ class StepsFeedTest {
 
     @Test fun `a store with nothing saved has no reading`() {
         assertNull(StepsStore(ctx).reading)
+    }
+
+    @Test fun `a batched delivery is stamped with when the steps were counted, not when they arrived`() {
+        // The watch booted at 2026-12-28T20:00Z. 9,000 steps ended at 23:55 local (05:55Z the 29th... use an
+        // instant on the 28th), and were delivered after midnight.
+        val boot = Instant.parse("2026-12-28T20:00:00Z")
+        val counted = Duration.between(boot, Instant.parse("2026-12-29T05:55:00Z")) // 23:55 on Dec 28 in Chicago
+        val point = IntervalDataPoint(DataType.STEPS_DAILY, 9000L, counted.minusMinutes(5), counted)
+        val (steps, at) = latestDailySteps(DataPointContainer(listOf(point)), boot)!!
+        assertEquals(9000, steps)
+        assertEquals(Instant.parse("2026-12-29T05:55:00Z").epochSecond, at)
+        val f = feed()
+        f.onSteps(steps, at)
+        assertEquals("yesterday's count is not today's", StepsState.Unavailable, f.state("2026-12-29"))
+    }
+
+    @Test fun `the latest of several points wins and an empty delivery is nothing`() {
+        val boot = Instant.parse("2026-12-29T00:00:00Z")
+        fun p(v: Long, endMin: Long) = IntervalDataPoint(DataType.STEPS_DAILY, v, Duration.ofMinutes(endMin - 1), Duration.ofMinutes(endMin))
+        assertEquals(300, latestDailySteps(DataPointContainer(listOf(p(100, 10), p(300, 30), p(200, 20))), boot)!!.first)
+        assertNull(latestDailySteps(DataPointContainer(emptyList<IntervalDataPoint<Long>>()), boot))
     }
 }
