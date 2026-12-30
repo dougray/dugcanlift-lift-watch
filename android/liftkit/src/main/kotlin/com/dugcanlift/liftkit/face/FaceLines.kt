@@ -1,5 +1,13 @@
 package com.dugcanlift.liftkit.face
 
+import com.dugcanlift.liftkit.LiftWords
+import com.dugcanlift.liftkit.RestTimer
+import com.dugcanlift.liftkit.SessionSnapshot
+import com.dugcanlift.liftkit.WeightUnit
+import com.dugcanlift.liftkit.headline
+import com.dugcanlift.liftkit.link.PrescribedSet
+import com.dugcanlift.liftkit.shortLabel
+
 enum class FaceMode { DAY, WORKOUT }
 
 /** [value] against [max], already clamped so a `RangedValue` data object never refuses it. */
@@ -60,6 +68,71 @@ object FaceState {
             overGoal = effective != null && eaten > effective.kcal,
             shortText = shortText,
             shortTitle = shortTitle,
+        )
+    }
+
+    /** Workout mode is a session that has started and not finished. */
+    fun isWorkout(snapshot: SessionSnapshot?): Boolean = snapshot != null && !snapshot.draft.isFinished
+
+    /**
+     * The running session as the face reads it. [nowMillis] decides only whether a rest is still
+     * running: a rest that has ended says nothing about rest, so a watch that was off for an hour
+     * never shows a countdown that finished long ago. The rest is given as its end time so the
+     * surface counts it itself and nothing has to wake the app each second.
+     */
+    fun workout(
+        snapshot: SessionSnapshot,
+        unit: WeightUnit,
+        nowMillis: Long,
+        words: FaceWords = FaceWords.English,
+        liftWords: LiftWords = LiftWords.English,
+    ): FaceLines {
+        val guided = snapshot.guidedSession()
+        val rest: RestTimer = snapshot.restTimer()
+        val restEnd: Long? = rest.startedAtMillis
+            ?.takeIf { !rest.hasFinished(nowMillis) }
+            ?.let { it + rest.intervalSeconds * 1000L }
+
+        if (guided != null && guided.isComplete) {
+            return FaceLines(
+                mode = FaceMode.WORKOUT, headline = words.allSetsDone(guided.plan.name), detail = null, steps = null,
+                source = null, restEndsAtEpochMillis = null, progress = null, overGoal = false,
+                shortText = words.allSetsDone(guided.plan.name), shortTitle = null,
+            )
+        }
+
+        if (guided != null) {
+            val exercise = guided.currentExercise
+            val side = guided.currentSide?.shortLabel(liftWords)
+            val number = guided.currentSetNumber
+            val count = guided.currentSetCount
+            val prescription = guided.currentPrescription?.takeIf { it.weightKg != null || it.reps != null }
+                ?.headline(unit, words = liftWords)
+            val detail = listOfNotNull(prescription, restEnd?.let { words.rest(RestTimer.format((it - nowMillis) / 1000.0)) })
+                .joinToString("  ").ifEmpty { null }
+            return FaceLines(
+                mode = FaceMode.WORKOUT,
+                headline = words.workoutHeadline(exercise?.name ?: guided.plan.name, number, count, side),
+                detail = detail, steps = null, source = null,
+                restEndsAtEpochMillis = restEnd,
+                progress = FaceProgress(guided.completedSets(guided.exerciseIndex).toFloat(), count.toFloat()),
+                overGoal = false,
+                shortText = "$number/$count", shortTitle = words.setTitle(),
+            )
+        }
+
+        val draft = snapshot.draft
+        val number = draft.totalSetCount + 1
+        val last = draft.exercises.lastOrNull { it.sets.isNotEmpty() }?.sets?.last()
+        val lastLine = last?.let {
+            PrescribedSet(weightKg = it.weightKg.takeIf { w -> w > 0.0 }, reps = it.reps.takeIf { r -> r > 0 })
+        }?.takeIf { it.weightKg != null || it.reps != null }?.headline(unit, words = liftWords)
+        val detail = listOfNotNull(lastLine, restEnd?.let { words.rest(RestTimer.format((it - nowMillis) / 1000.0)) })
+            .joinToString("  ").ifEmpty { null }
+        return FaceLines(
+            mode = FaceMode.WORKOUT, headline = words.freestyleHeadline(number), detail = detail, steps = null,
+            source = null, restEndsAtEpochMillis = restEnd, progress = null, overGoal = false,
+            shortText = words.number(number), shortTitle = words.setTitle(),
         )
     }
 }
