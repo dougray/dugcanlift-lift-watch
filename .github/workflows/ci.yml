@@ -52,6 +52,11 @@ jobs:
       - name: Assemble debug APK
         run: ./gradlew :wear:assembleDebug
 
+      # The watch face is code-free (Watch Face Format) and is built here only: release.yml never
+      # names it, so no release can carry, sign or list it.
+      - name: Face lint and assemble
+        run: ./gradlew :face:lintDebug :face:assembleDebug
+
       - name: Upload lint report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -66,4 +71,11 @@ jobs:
         with:
           name: lift-wear-debug-apk
           path: android/wear/build/outputs/apk/debug/wear-debug.apk
+          retention-days: 7
+
+      - name: Upload face APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lift-face-debug-apk
+          path: android/face/build/outputs/apk/debug/face-debug.apk
           retention-days: 7

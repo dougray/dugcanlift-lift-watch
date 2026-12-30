@@ -1,0 +1,110 @@
+<WatchFace width="450" height="450" clipShape="CIRCLE">
+    <!-- LIFT's own colors: Bg 1C1B19, Text EDE7DD, Muted A39C8E, Accent C1442C (DclColors in the Wear app).
+         The face holds no data of its own. Everything in the three slots comes from LIFT Today, the
+         complication data source inside the Wear app, which draws the day (calories and macros, steps)
+         and, while a session runs, the workout (the set, its prescription, the rest). -->
+    <Scene backgroundColor="#ff1c1b19">
+
+        <!-- Date, top. TimeText only draws the time, so the date is text built from date sources. -->
+        <PartText x="75" y="34" width="300" height="34" name="date">
+            <Text align="CENTER" ellipsis="FALSE">
+                <Font family="SYNC_TO_DEVICE" size="24" weight="NORMAL" slant="NORMAL" color="#ffa39c8e">
+                    <Template>%s %s %d<Parameter expression="[DAY_OF_WEEK_S]" /><Parameter expression="[MONTH_S]" /><Parameter expression="[DAY]" /></Template>
+                </Font>
+            </Text>
+        </PartText>
+
+        <!-- Time. -->
+        <DigitalClock x="75" y="72" width="300" height="104">
+            <TimeText x="0" y="0" width="300" height="104" align="CENTER" format="hh:mm" hourFormat="SYNC_TO_DEVICE">
+                <Font family="SYNC_TO_DEVICE" size="84" weight="NORMAL" slant="NORMAL" color="#ffede7dd" />
+            </TimeText>
+        </DigitalClock>
+
+        <!-- Battery, small, under the time. Hidden in ambient. -->
+        <PartText x="150" y="176" width="150" height="30" name="battery">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Text align="CENTER" ellipsis="FALSE">
+                <Font family="SYNC_TO_DEVICE" size="20" weight="NORMAL" slant="NORMAL" color="#ffa39c8e">
+                    <Template>%d%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+                </Font>
+            </Text>
+        </PartText>
+
+        <!-- Slot 3: calories against the goal (or set progress), as an arc around the bezel. -->
+        <ComplicationSlot slotId="3" name="arc" displayName="Arc" supportedTypes="RANGED_VALUE EMPTY"
+            x="0" y="0" width="450" height="450">
+            <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY"
+                primaryProvider="com.dugcanlift.liftwear/com.dugcanlift.liftwear.LiftTodayComplicationService"
+                primaryProviderType="RANGED_VALUE" />
+            <BoundingArc centerX="225" centerY="225" width="440" height="440" thickness="22"
+                startAngle="0" endAngle="359" direction="CLOCKWISE" />
+            <Complication type="RANGED_VALUE">
+                <PartDraw x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <!-- The track, then the progress. Angle 0 is 12 o'clock. -->
+                    <Arc centerX="225" centerY="225" width="428" height="428" startAngle="0" endAngle="359"
+                        direction="CLOCKWISE">
+                        <Stroke color="#ff3a3733" thickness="10" cap="ROUND" />
+                    </Arc>
+                    <Arc centerX="225" centerY="225" width="428" height="428" startAngle="0" endAngle="0"
+                        direction="CLOCKWISE">
+                        <Transform target="endAngle"
+                            value="clamp(359 * ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0, 359)" />
+                        <Stroke color="#ffc1442c" thickness="10" cap="BUTT" />
+                    </Arc>
+                </PartDraw>
+            </Complication>
+        </ComplicationSlot>
+
+        <!-- Slot 1: the wide one. Title is the headline, text is the detail line (or the rest countdown). -->
+        <ComplicationSlot slotId="1" name="wide" displayName="Wide" supportedTypes="LONG_TEXT EMPTY"
+            x="45" y="214" width="360" height="104">
+            <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY"
+                primaryProvider="com.dugcanlift.liftwear/com.dugcanlift.liftwear.LiftTodayComplicationService"
+                primaryProviderType="LONG_TEXT" />
+            <BoundingRoundBox x="0" y="0" width="360" height="104" cornerRadius="16" />
+            <Complication type="LONG_TEXT">
+                <PartText x="0" y="8" width="360" height="44">
+                    <Text align="CENTER" ellipsis="TRUE">
+                        <Font family="SYNC_TO_DEVICE" size="30" weight="BOLD" slant="NORMAL" color="#ffede7dd">
+                            <Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+                <PartText x="0" y="54" width="360" height="40">
+                    <Text align="CENTER" ellipsis="TRUE">
+                        <Font family="SYNC_TO_DEVICE" size="24" weight="NORMAL" slant="NORMAL" color="#ffa39c8e">
+                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+            </Complication>
+        </ComplicationSlot>
+
+        <!-- Slot 2: the small one. Steps by day, the set number in a workout. -->
+        <ComplicationSlot slotId="2" name="small" displayName="Small" supportedTypes="SHORT_TEXT EMPTY"
+            x="170" y="326" width="110" height="74">
+            <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY"
+                primaryProvider="com.dugcanlift.liftwear/com.dugcanlift.liftwear.LiftTodayComplicationService"
+                primaryProviderType="SHORT_TEXT" />
+            <BoundingRoundBox x="0" y="0" width="110" height="74" cornerRadius="16" />
+            <Complication type="SHORT_TEXT">
+                <PartText x="0" y="2" width="110" height="40">
+                    <Text align="CENTER" ellipsis="TRUE">
+                        <Font family="SYNC_TO_DEVICE" size="30" weight="BOLD" slant="NORMAL" color="#ffede7dd">
+                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+                <PartText x="0" y="42" width="110" height="28">
+                    <Text align="CENTER" ellipsis="TRUE">
+                        <Font family="SYNC_TO_DEVICE" size="20" weight="NORMAL" slant="NORMAL" color="#ffa39c8e">
+                            <Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+            </Complication>
+        </ComplicationSlot>
+    </Scene>
+</WatchFace>
