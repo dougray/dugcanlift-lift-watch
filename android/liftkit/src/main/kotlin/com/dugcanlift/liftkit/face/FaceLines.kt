@@ -108,8 +108,7 @@ object FaceState {
             val count = guided.currentSetCount
             val prescription = guided.currentPrescription?.takeIf { it.weightKg != null || it.reps != null }
                 ?.headline(unit, words = liftWords)
-            val detail = listOfNotNull(prescription, restEnd?.let { words.rest(RestTimer.format((it - nowMillis) / 1000.0)) })
-                .joinToString("  ").ifEmpty { null }
+            val detail = words.prescriptionWithRest(prescription, restEnd?.let { RestTimer.format((it - nowMillis) / 1000.0) })
             return FaceLines(
                 mode = FaceMode.WORKOUT,
                 headline = words.workoutHeadline(exercise?.name ?: guided.plan.name, number, count, side),
@@ -127,8 +126,7 @@ object FaceState {
         val lastLine = last?.let {
             PrescribedSet(weightKg = it.weightKg.takeIf { w -> w > 0.0 }, reps = it.reps.takeIf { r -> r > 0 })
         }?.takeIf { it.weightKg != null || it.reps != null }?.headline(unit, words = liftWords)
-        val detail = listOfNotNull(lastLine, restEnd?.let { words.rest(RestTimer.format((it - nowMillis) / 1000.0)) })
-            .joinToString("  ").ifEmpty { null }
+        val detail = words.prescriptionWithRest(lastLine, restEnd?.let { RestTimer.format((it - nowMillis) / 1000.0) })
         return FaceLines(
             mode = FaceMode.WORKOUT, headline = words.freestyleHeadline(number), detail = detail, steps = null,
             source = null, restEndsAtEpochMillis = restEnd, progress = null, overGoal = false,

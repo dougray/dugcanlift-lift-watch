@@ -170,4 +170,31 @@
     <string name="link_pairing_refused">Pairing was refused.</string>
     <!-- A LIFT Link protocol error's code (BAD_FRAME, ...), which English has always shown bare. -->
     <string name="link_error_code">%s</string>
+
+    <!-- The LIFT Face: the complication, and the words :liftkit's FaceLines are built from. Numbers are formatted before they arrive. -->
+    <string name="complication_name">LIFT Today</string>
+    <string name="face_calories_of_goal">%1$s / %2$s kcal</string>
+    <string name="face_calories_nothing_logged">%1$s of %2$s kcal</string>
+    <string name="face_calories_total">%1$s kcal</string>
+    <string name="face_macros_with_goals">"P %1$s/%2$s  C %3$s/%4$s  F %5$s/%6$s"</string>
+    <string name="face_macros_total">"P %1$s  C %2$s  F %3$s"</string>
+    <!-- A line where only some macros have a goal: each macro's letter, then its figure with or without the goal. -->
+    <string name="face_macro_p">P</string>
+    <string name="face_macro_c">C</string>
+    <string name="face_macro_f">F</string>
+    <string name="face_macro_of">%1$s %2$s/%3$s</string>
+    <string name="face_macro_alone">%1$s %2$s</string>
+    <string name="face_steps">%1$s steps</string>
+    <string name="face_steps_allow">Steps: allow in LIFT</string>
+    <string name="face_from_this_watch">from this watch</string>
+    <string name="face_set_of">%1$s · set %2$s of %3$s</string>
+    <string name="face_set_of_side">%1$s · set %2$s of %3$s · %4$s</string>
+    <string name="face_freestyle_set">Freestyle · set %1$s</string>
+    <string name="face_prescription_rest">"%1$s  rest %2$s"</string>
+    <string name="face_rest">rest %1$s</string>
+    <string name="face_plan_done">%1$s · all sets done</string>
+    <string name="face_title_steps">steps</string>
+    <string name="face_title_kcal">kcal</string>
+    <string name="face_title_set">set</string>
+    <string name="face_allow_short">allow</string>
 </resources>

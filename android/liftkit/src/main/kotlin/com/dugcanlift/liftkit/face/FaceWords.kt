@@ -25,8 +25,12 @@ interface FaceWords {
     fun workoutHeadline(exercise: String, number: Int, count: Int, side: String?): String
     fun freestyleHeadline(number: Int): String
     fun allSetsDone(workout: String): String
-    /** "rest 01:12": the readable fallback beside the live countdown. */
-    fun rest(clock: String): String
+    /**
+     * The workout's second line: the set's prescription and, while a rest is running, "rest 01:12" —
+     * the readable twin of the live countdown a surface can draw from the end time. `null` when
+     * there is neither.
+     */
+    fun prescriptionWithRest(prescription: String?, clock: String?): String?
     fun setTitle(): String
 
     companion object {
@@ -57,6 +61,11 @@ internal class EnglishFaceWords(private val locale: Locale) : FaceWords {
         "$exercise · set ${this.number(number)} of ${this.number(count)}" + (side?.let { " · $it" } ?: "")
     override fun freestyleHeadline(number: Int): String = "Freestyle · set ${this.number(number)}"
     override fun allSetsDone(workout: String): String = "$workout · all sets done"
-    override fun rest(clock: String): String = "rest $clock"
+    override fun prescriptionWithRest(prescription: String?, clock: String?): String? = when {
+        prescription != null && clock != null -> "$prescription  rest $clock"
+        prescription != null -> prescription
+        clock != null -> "rest $clock"
+        else -> null
+    }
     override fun setTitle(): String = "set"
 }

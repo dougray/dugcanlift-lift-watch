@@ -56,7 +56,7 @@ class MainActivity : ComponentActivity() {
                         FoodSearchScreen(container.library) { food -> draft.food = food; nav.navigate(Routes.AMOUNT) }
                     }
                     composable(Routes.AMOUNT) { AmountScreen(draft) { nav.navigate(Routes.MEAL) } }
-                    composable(Routes.MEAL) { MealScreen(draft, container.log) { nav.popBackStack(Routes.HOME, inclusive = false) } }
+                    composable(Routes.MEAL) { MealScreen(draft, container::logFood) { nav.popBackStack(Routes.HOME, inclusive = false) } }
                     composable(Routes.EXPORT) { ExportScreen(container.log) { nav.popBackStack() } }
                     composable(Routes.SHOPPING) { ShoppingScreen(container.shopping, container::toggleShopping) }
                     composable(Routes.PHONE) { PhoneLinkScreen(container.phoneLink, container.linkStore) { nav.popBackStack() } }

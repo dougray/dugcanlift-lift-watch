@@ -533,4 +533,24 @@ class SessionControllerTest {
         assertEquals(false, controller().startPlanned())
         assertNotNull(controller().todaysPlan())
     }
+
+    // ---- the face is told when the session changes ----------------------------------------------------
+
+    @Test fun `logging a set, resting and finishing each tell the refresher`() {
+        pushPlan(PlanExercise("Bench Press", sets = List(4) { PrescribedSet(reps = 6) }))
+        var told = 0
+        val c = SessionController(store, link, null, { nowMillis }, { "id-${ids++}" }, onChanged = { told++ })
+        c.startPlanned()
+        val afterStart = told
+        assertTrue("starting tells it", afterStart > 0)
+        c.logSet(c.guidedExerciseId()!!, 0.0, 6, null, null)
+        assertTrue("a logged set tells it", told > afterStart)
+        val afterSet = told
+        c.skipRest()
+        assertTrue("ending a rest tells it", told > afterSet)
+        val beforeFinish = told
+        c.finish()
+        assertTrue("finishing tells it", told > beforeFinish)
+        assertNull(store.session)
+    }
 }

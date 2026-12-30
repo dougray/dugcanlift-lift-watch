@@ -1,13 +1,35 @@
 package com.dugcanlift.liftwear
 import android.content.Context
 import com.dugcanlift.liftkit.*
+import com.dugcanlift.liftkit.face.DayLedger
 import kotlinx.coroutines.*
 
 /** One instance per process. The library parse is 634 KB of JSON, so it is started once, off the main thread. */
-class AppContainer(context: Context) {
+class AppContainer(
+    context: Context,
+    /** Tells the watch face something changed. A test passes its own. */
+    val complications: ComplicationRefresher = SystemComplicationRefresher(context),
+    ledgerOverride: DayLedger? = null,
+) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val library: Deferred<WatchFoodLibrary> = scope.async { WatchFoodLibrary.bundled() }
     val log: StandaloneFoodLog = StandaloneFoodLog(PrefsLogStorage(context))
+
+    /** What the face shows of the day: kept apart from [log], so exporting or clearing the log never moves it. */
+    val ledger: DayLedger = ledgerOverride ?: DayLedger(PrefsLedgerStorage(context))
+
+    /** The lifter's goals for the face; unconfirmed until the Goals screen is saved once. */
+    val goals: GoalsStore = GoalsStore(context)
+
+    /**
+     * Logs a food. The food log is written first and is never put at risk by the ledger: a ledger
+     * that throws loses the face a number, never the lifter a food.
+     */
+    fun logFood(entry: LoggedFood) {
+        log.append(entry)
+        runCatching { ledger.record(entry) }
+        complications.refresh()
+    }
 
     /** One lock for every call into Health Services' exercise client: lifting's and a run's. */
     private val exerciseGate = kotlinx.coroutines.sync.Mutex()
@@ -26,7 +48,7 @@ class AppContainer(context: Context) {
 
     /** One per process, like everything else here: it holds the workout being trained, and a second
      *  copy would be a second opinion about where the lifter is. */
-    val session: SessionController = SessionController(sessionStore, phoneLink, heartRate)
+    val session: SessionController = SessionController(sessionStore, phoneLink, heartRate, onChanged = complications::refresh)
 
     /**
      * Heart rate for a run, started and stopped by the phone. Constructing it binds nothing; only a

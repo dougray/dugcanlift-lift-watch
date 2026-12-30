@@ -54,6 +54,8 @@ class SessionController(
     private val heart: HeartRateSource?,
     private val clockMillis: () -> Long = System::currentTimeMillis,
     private val idFactory: () -> String = { UUID.randomUUID().toString() },
+    /** Told after every change the watch face shows (a set, a rest, the session ending). */
+    private val onChanged: () -> Unit = {},
 ) {
     private val _draft = MutableStateFlow<WorkoutDraft?>(null)
     val draft: StateFlow<WorkoutDraft?> = _draft.asStateFlow()
@@ -330,6 +332,7 @@ class SessionController(
         _guided.value = null
         _rest.value = RestTimer()
         store.session = null
+        onChanged()
         flushOutbox()
     }
 
@@ -346,5 +349,6 @@ class SessionController(
     private fun persist() {
         val current = _draft.value
         store.session = current?.let { SessionSnapshot.of(it, _guided.value, _rest.value, heartRates.totals) }
+        onChanged()
     }
 }
