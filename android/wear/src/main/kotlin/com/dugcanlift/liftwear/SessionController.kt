@@ -118,6 +118,7 @@ class SessionController(
     fun setUnit(value: WeightUnit) {
         store.unit = value
         _unit.value = value
+        onChanged() // the face prints a prescribed weight in this unit
     }
 
     fun setEffort(value: EffortScale) {

@@ -553,4 +553,13 @@ class SessionControllerTest {
         assertTrue("finishing tells it", told > beforeFinish)
         assertNull(store.session)
     }
+
+    @Test fun `changing the weight unit tells the refresher, because the face prints weights in it`() {
+        var told = 0
+        val c = SessionController(store, link, null, { nowMillis }, { "id-${ids++}" }, onChanged = { told++ })
+        val other = if (c.unit.value == WeightUnit.KILOGRAMS) WeightUnit.POUNDS else WeightUnit.KILOGRAMS
+        c.setUnit(other)
+        assertEquals(1, told)
+        assertEquals(other, store.unit)
+    }
 }
