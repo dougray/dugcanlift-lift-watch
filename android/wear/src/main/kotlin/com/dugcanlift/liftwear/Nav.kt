@@ -1,5 +1,6 @@
 package com.dugcanlift.liftwear
 import androidx.compose.runtime.*
+import androidx.navigation.NavController
 import com.dugcanlift.liftkit.*
 
 object Routes {
@@ -25,3 +26,6 @@ class Draft {
     var grams by mutableStateOf(100.0)
     var unit by mutableStateOf(ServingUnit.GRAMS)
 }
+
+/** Opens [route] unless it is already on top: a double tap is one screen, not two to swipe back through. */
+fun NavController.openOnce(route: String) = navigate(route) { launchSingleTop = true }
