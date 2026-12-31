@@ -206,6 +206,8 @@
     <string name="goals_fat">Grasa (g)</string>
     <string name="goals_allow_steps">Permitir pasos</string>
     <string name="goals_steps_note">Los pasos se quedan en este reloj.</string>
+    <string name="goals_open_settings">Abrir ajustes</string>
+    <string name="goals_steps_settings_note">Permite Actividad física para LIFT.</string>
     <string name="goals_steps">Pasos</string>
     <string name="goals_footnote_unconfirmed">La esfera muestra solo tus totales hasta que guardes una vez.</string>
     <string name="goals_save">Guardar</string>

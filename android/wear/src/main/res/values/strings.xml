@@ -206,6 +206,8 @@
     <string name="goals_fat">Fat (g)</string>
     <string name="goals_allow_steps">Allow steps</string>
     <string name="goals_steps_note">Steps stay on this watch.</string>
+    <string name="goals_open_settings">Open settings</string>
+    <string name="goals_steps_settings_note">Allow Physical activity for LIFT.</string>
     <string name="goals_steps">Steps</string>
     <string name="goals_footnote_unconfirmed">The face shows only your totals until you save once.</string>
     <string name="goals_save">Save</string>

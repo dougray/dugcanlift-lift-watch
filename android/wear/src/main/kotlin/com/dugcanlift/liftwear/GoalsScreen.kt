@@ -1,11 +1,15 @@
 package com.dugcanlift.liftwear
 
 import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -36,6 +40,19 @@ class GoalsScreenModel(private val store: GoalsStore, private val refresh: Compl
     }
 }
 
+enum class StepsAskAction { ASK, OPEN_SETTINGS }
+
+/**
+ * What the Allow steps chip does. Android shows its permission dialog at most twice; after two
+ * refusals a request is answered "denied" at once and shows nothing, so the chip would be dead. From
+ * then on it opens this app's page in Settings, where the lifter can allow it.
+ */
+class StepsAsk(private val store: StepsStore) {
+    val action: StepsAskAction get() = if (store.refusals >= 2) StepsAskAction.OPEN_SETTINGS else StepsAskAction.ASK
+    fun refused() { store.refusals = store.refusals + 1 }
+    fun granted() { store.refusals = 0 }
+}
+
 /** The string the Home chip's second line uses: "Not set", or the calorie goal ("%1$s kcal"). */
 fun goalsHomeSubtitleKey(state: GoalsState): Int =
     if (state.effective == null) R.string.home_goals_not_set else R.string.face_calories_total
@@ -46,9 +63,14 @@ fun GoalsScreen(store: GoalsStore, refresh: ComplicationRefresher, steps: StepsF
     val words = faceWords()
     val list = rememberScalingLazyListState()
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val stepsAsk = remember { StepsAsk(StepsStore(context)) }
     var stepsAllowed by remember { mutableStateOf(steps?.permitted ?: true) }
+    var stepsAction by remember { mutableStateOf(stepsAsk.action) }
     val askForSteps = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         stepsAllowed = granted
+        if (granted) stepsAsk.granted() else stepsAsk.refused()
+        stepsAction = stepsAsk.action
         if (granted && steps != null) scope.launch { steps.register(); refresh.refresh() }
     }
     val rows = listOf(
@@ -73,10 +95,21 @@ fun GoalsScreen(store: GoalsStore, refresh: ComplicationRefresher, steps: StepsF
             }
             // Asked here, by a button, once: the complication never asks, and nothing asks at install.
             if (!stepsAllowed) item {
+                val inSettings = stepsAction == StepsAskAction.OPEN_SETTINGS
                 Chip(
-                    onClick = { askForSteps.launch(Manifest.permission.ACTIVITY_RECOGNITION) },
-                    label = { Text(stringResource(R.string.goals_allow_steps)) },
-                    secondaryLabel = { Text(stringResource(R.string.goals_steps_note)) },
+                    onClick = {
+                        if (inSettings) {
+                            // This app's own page in Settings; where there is none, the chip does nothing worse than before.
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                )
+                            }
+                        } else askForSteps.launch(Manifest.permission.ACTIVITY_RECOGNITION)
+                    },
+                    label = { Text(stringResource(if (inSettings) R.string.goals_open_settings else R.string.goals_allow_steps)) },
+                    secondaryLabel = { Text(stringResource(if (inSettings) R.string.goals_steps_settings_note else R.string.goals_steps_note)) },
                     colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.fillMaxWidth(),
                 )
             }

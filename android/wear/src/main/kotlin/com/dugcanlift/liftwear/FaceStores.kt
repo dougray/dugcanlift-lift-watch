@@ -80,11 +80,17 @@ class StepsStore(context: Context) {
             return StepsReading(day, prefs.getInt(COUNT, 0), prefs.getLong(AT, 0L))
         }
 
+    /** How many times the lifter has refused the steps permission; Android asks at most twice. */
+    var refusals: Int
+        get() = prefs.getInt(REFUSALS, 0)
+        set(value) { prefs.edit().putInt(REFUSALS, value).commit() }
+
     fun save(reading: StepsReading) {
         prefs.edit().putString(DAY, reading.dayKey).putInt(COUNT, reading.steps).putLong(AT, reading.atEpochSeconds).commit()
     }
 
     private companion object {
         const val DAY = "steps_day"; const val COUNT = "steps_count"; const val AT = "steps_at"
+        const val REFUSALS = "steps_refusals"
     }
 }
