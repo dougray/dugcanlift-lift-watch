@@ -15,12 +15,14 @@ Two Gradle modules, root project `LiftWear`:
 
 ## Build and test
 
-Prefix every Gradle invocation with `JAVA_HOME` pointed at Android Studio's
-bundled JDK — there is no other JDK on this Mac that Gradle will accept:
+Prefix every Gradle invocation with a `JAVA_HOME` for JDK 21 (CI uses Temurin 21). With Android
+Studio, its bundled JDK works; on a Mac with only command-line tools, a Homebrew `openjdk@21` does,
+and the SDK is wherever `android/local.properties` says (`/opt/homebrew/share/android-commandlinetools`
+for that setup):
 
 ```bash
 JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew :liftkit:test
-JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew :wear:testDebugUnitTest
+JAVA_HOME=/opt/homebrew/opt/openjdk@21 ./gradlew :wear:testDebugUnitTest
 ```
 
 Run Gradle in the foreground; do not background it.
@@ -32,9 +34,9 @@ the JVM like `:liftkit`'s) runs on the `Wear_Round` AVD, created from the
 `system-images;android-34;android-wear;arm64-v8a` image:
 
 ```bash
-~/Library/Android/sdk/cmdline-tools/latest/bin/sdkmanager --install \
+$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install \
   "system-images;android-34;android-wear;arm64-v8a" "platforms;android-34"
-~/Library/Android/sdk/cmdline-tools/latest/bin/avdmanager create avd \
+$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager create avd \
   -n Wear_Round -k "system-images;android-34;android-wear;arm64-v8a" \
   -d "wearos_large_round" --force
 ```
@@ -137,6 +139,16 @@ and the prescription formatting. `:wear` lays them out and owns the radio.
   number on screen, so under RIR plus is half a point less RPE, and minus past
   the smallest number shown is the dash. Nothing stored or sent changes.
 
+- **The complication data source is AndroidX, and its tree was read first.**
+  `androidx.wear.watchface:watchface-complications-data-source:1.3.0` (the
+  `-ktx` artifact is not used) is how the LIFT Face reaches a watch face. Its
+  dependency tree was resolved and read before it was added: every node new to
+  the release runtime classpath is `androidx.*`; `kotlin-stdlib`,
+  `kotlinx-coroutines` and `jspecify` were already there. It adds no permission,
+  service or provider to the merged manifest, only two optional `uses-library`
+  lines (`com.google.android.wearable`, `wear-sdk`), and about 25 AndroidX
+  libraries to the APK (the preference library brings appcompat and fragment).
+
 **Known gaps**, deliberately: nothing holds the link through a screen-off session
 (that wants a `connectedDevice` foreground service, which is its own change with
 its own battery measurement), and Guava rides in behind Health Services with
@@ -159,6 +171,32 @@ LIFT on your phone to load the list."; an empty one says the phone's own "Nothin
 next week, so there is nothing to buy yet." No new permission, and nothing leaves the watch but the
 tick, to the paired phone.
 
+## LIFT Face
+
+LIFT Today is a complication any watch face can show, and `:face` is a watch face built around it.
+What it says: the day (calories against the goal, protein, carbs and fat, steps) or, while a
+session runs, the workout (the set, its prescription, the rest). No network, nothing leaves the watch.
+
+- **The rules** are plain Kotlin in `:liftkit`'s `face` package, JVM tested: `DayLedger` (seven local
+  days of logged macros, kept apart from the food log so exporting, clearing or removing a food never
+  moves it), `FaceGoals` (defaults the face ignores until the Goals screen is saved once),
+  `StepsState`, `FaceWords` and `FaceLines` (every word on the face, English and Spanish).
+- **The data source** is `LiftTodayComplicationService` in `:wear`: LONG_TEXT, SHORT_TEXT and
+  RANGED_VALUE, push-only (the app calls `ComplicationRefresher` when a food, a goal, a set, a rest or
+  a step count changes), with timeline entries at the next local midnight and at a rest's end so the
+  face never freezes on yesterday or on `00:00`. A tap opens Log food (day) or the workout (while one
+  runs) through `FaceRouting`.
+- **Steps** come from Health Services (`StepsFeed`, `StepsListenerService`), only after the lifter
+  taps "Allow steps" on the Goals screen (`ACTIVITY_RECOGNITION`). The complication never asks. The
+  count is kept on the watch and shown only for today.
+- **The face** is `android/face`: Watch Face Format version 1, no code (`android:hasCode="false"`),
+  `minSdk = 33`, package `com.dugcanlift.liftwear.face`. **It is built in `ci.yml` only.** It is not in
+  `release.yml`, is never signed, has no store listing and no download (`FaceResourceTest` fails if
+  `release.yml` names it). The data source ships inside the Wear app, so any other face can use it.
+  Testing the face on an emulator is in `docs/DEVICE-TESTING.md`.
+- **Version 1 cannot tint the arc over goal**, so there is no red: the arc fills and holds, and the
+  text reads `1,805 / 1,748 kcal`.
+
 ## Cutting a Wear OS release
 
 The release build is signed with the LIFT product-family key, the same one
@@ -175,7 +213,7 @@ keyPassword=...
 ```
 
 ```sh
-export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"  # or /opt/homebrew/opt/openjdk@21
 ./gradlew :wear:test :wear:assembleRelease
 apksigner verify --print-certs wear/build/outputs/apk/release/wear-release.apk
 ```

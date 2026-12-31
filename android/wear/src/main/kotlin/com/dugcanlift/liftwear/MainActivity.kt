@@ -14,15 +14,45 @@ import androidx.navigation.navArgument
 import androidx.wear.compose.navigation.*
 
 class MainActivity : ComponentActivity() {
+    /** What the complication's tap asked for, until the nav graph has acted on it once. */
+    private val requested = androidx.compose.runtime.mutableStateOf<String?>(null)
+
+    private fun takeRequest(intent: android.content.Intent?) {
+        requested.value = intent?.getStringExtra(FaceRouting.EXTRA)
+        // Consumed: a recreated activity reads this same intent and must not route a second time.
+        intent?.removeExtra(FaceRouting.EXTRA)
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        takeRequest(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val container = AppContainer.get(this)
+        if (savedInstanceState == null) takeRequest(intent)
         setContent {
             LiftWearTheme {
                 val nav = rememberSwipeDismissableNavController()
                 val draft = remember { Draft() }
                 KeepTheLinkUpWhilePaired(container)
+                // A tap on the LIFT Today complication: decided now, from what is true now.
+                val request = requested.value
+                LaunchedEffect(request) {
+                    if (request == null) return@LaunchedEffect
+                    requested.value = null
+                    when (FaceRouting.resolve(request, container.session.draft.value != null, container.session.guided.value != null)) {
+                        FaceDestination.FOOD_LOG -> nav.openOnce(Routes.SEARCH)
+                        FaceDestination.SESSION -> nav.openOnce(Routes.SESSION)
+                        FaceDestination.EXERCISES -> nav.openOnce(Routes.EXERCISES)
+                        null -> Unit
+                    }
+                }
                 AskForHeartRateOnce(container)
+                // Registers for daily steps when the permission is held and the watch can report them; otherwise a no-op.
+                LaunchedEffect(Unit) { container.steps.register() }
                 SwipeDismissableNavHost(navController = nav, startDestination = Routes.HOME) {
                     composable(Routes.HOME) {
                         HomeScreen(
@@ -30,22 +60,24 @@ class MainActivity : ComponentActivity() {
                             linkStore = container.linkStore,
                             link = container.phoneLink,
                             session = container.session,
-                            onLog = { nav.navigate(Routes.SEARCH) },
-                            onExport = { nav.navigate(Routes.EXPORT) },
-                            onPhone = { nav.navigate(Routes.PHONE) },
-                            onShopping = { nav.navigate(Routes.SHOPPING) },
-                            onStartPlan = { if (container.session.startPlanned()) nav.navigate(Routes.SESSION) },
+                            onLog = { nav.openOnce(Routes.SEARCH) },
+                            onExport = { nav.openOnce(Routes.EXPORT) },
+                            onPhone = { nav.openOnce(Routes.PHONE) },
+                            onShopping = { nav.openOnce(Routes.SHOPPING) },
+                            goals = container.goals,
+                            onGoals = { nav.openOnce(Routes.GOALS) },
+                            onStartPlan = { if (container.session.startPlanned()) nav.openOnce(Routes.SESSION) },
                             onResume = {
                                 // A free-entry session has no Now page to resume onto, so it resumes
                                 // where its content is.
-                                nav.navigate(
+                                nav.openOnce(
                                     if (container.session.guided.value != null) Routes.SESSION
                                     else Routes.EXERCISES
                                 )
                             },
                             onFreeWorkout = {
                                 container.session.startFreeWorkout(getString(R.string.free_workout_name))
-                                nav.navigate(Routes.EXERCISES)
+                                nav.openOnce(Routes.EXERCISES)
                             },
                         )
                     }
@@ -53,11 +85,12 @@ class MainActivity : ComponentActivity() {
                         // Entering search is where a new entry begins: reset any amount left over from a
                         // flow that was abandoned with a back-swipe before it reached Meal/append.
                         LaunchedEffect(Unit) { draft.grams = 100.0 }
-                        FoodSearchScreen(container.library) { food -> draft.food = food; nav.navigate(Routes.AMOUNT) }
+                        FoodSearchScreen(container.library) { food -> draft.food = food; nav.openOnce(Routes.AMOUNT) }
                     }
-                    composable(Routes.AMOUNT) { AmountScreen(draft) { nav.navigate(Routes.MEAL) } }
-                    composable(Routes.MEAL) { MealScreen(draft, container.log) { nav.popBackStack(Routes.HOME, inclusive = false) } }
+                    composable(Routes.AMOUNT) { AmountScreen(draft) { nav.openOnce(Routes.MEAL) } }
+                    composable(Routes.MEAL) { MealScreen(draft, container::logFood) { nav.popBackStack(Routes.HOME, inclusive = false) } }
                     composable(Routes.EXPORT) { ExportScreen(container.log) { nav.popBackStack() } }
+                    composable(Routes.GOALS) { GoalsScreen(container.goals, container.complications, container.steps) { nav.popBackStack() } }
                     composable(Routes.SHOPPING) { ShoppingScreen(container.shopping, container::toggleShopping) }
                     composable(Routes.PHONE) { PhoneLinkScreen(container.phoneLink, container.linkStore) { nav.popBackStack() } }
 
@@ -66,10 +99,10 @@ class MainActivity : ComponentActivity() {
                         SessionScreen(
                             session = container.session,
                             heart = container.heartRate,
-                            onLogSet = { id -> nav.navigate(Routes.logSet(id)) },
-                            onRest = { nav.navigate(Routes.REST) },
-                            onExercises = { nav.navigate(Routes.EXERCISES) },
-                            onSummary = { nav.navigate(Routes.SUMMARY) },
+                            onLogSet = { id -> nav.openOnce(Routes.logSet(id)) },
+                            onRest = { nav.openOnce(Routes.REST) },
+                            onExercises = { nav.openOnce(Routes.EXERCISES) },
+                            onSummary = { nav.openOnce(Routes.SUMMARY) },
                         )
                     }
                     composable(
@@ -82,15 +115,15 @@ class MainActivity : ComponentActivity() {
                             // lifter is actually doing -- or, inside a superset round or before a
                             // drop set, back to the session screen, which already shows what is next.
                             nav.popBackStack()
-                            if (restStarted) nav.navigate(Routes.REST)
+                            if (restStarted) nav.openOnce(Routes.REST)
                         }
                     }
                     composable(Routes.REST) { RestScreen(container.session) { nav.popBackStack() } }
                     composable(Routes.EXERCISES) {
                         ExercisesScreen(
                             session = container.session,
-                            onLogSet = { id -> nav.navigate(Routes.logSet(id)) },
-                            onAdd = { nav.navigate(Routes.ADD_EXERCISE) },
+                            onLogSet = { id -> nav.openOnce(Routes.logSet(id)) },
+                            onAdd = { nav.openOnce(Routes.ADD_EXERCISE) },
                         )
                     }
                     composable(Routes.ADD_EXERCISE) {

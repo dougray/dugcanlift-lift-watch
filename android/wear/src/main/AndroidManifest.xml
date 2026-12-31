@@ -41,6 +41,11 @@
     <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- Today's steps for the watch face, through Health Services (StepsFeed). Runtime permission,
+         asked once from the Goals screen with a button, never by the complication and never at
+         install. The count stays on the watch. No location, no network. -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+
     <application
         android:label="LIFT"
         android:icon="@mipmap/ic_launcher"
@@ -54,5 +59,38 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- LIFT Today, a complication for any watch face. Exported because the system and the face
+             bind to it, and only behind the system's own bind permission. Push-only: the app tells it
+             when something changed, so it is never polled. -->
+        <service
+            android:name=".LiftTodayComplicationService"
+            android:exported="true"
+            android:label="@string/complication_name"
+            android:icon="@drawable/ic_complication"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES"
+                android:value="LONG_TEXT,SHORT_TEXT,RANGED_VALUE" />
+            <meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="0" />
+        </service>
+
+        <!-- The clock or timezone changed: the face must read its day again. System broadcasts only. -->
+        <receiver android:name=".ClockChangeReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Health Services delivers the day's step count here. Exported because the system binds to
+             it, and only behind Health Services' own binding permission. -->
+        <service
+            android:name=".StepsListenerService"
+            android:exported="true"
+            android:permission="com.google.android.wearable.healthservices.permission.PASSIVE_DATA_BINDING" />
     </application>
 </manifest>

@@ -36,6 +36,14 @@ prescription formatting — are plain Kotlin in `android/liftkit`, tested on the
 JVM like the rest of it; `android/wear` lays them out and owns the radio.
 `android/README.md` ("The guided session") describes them.
 
+## The LIFT Face
+
+The day's numbers and the face's words are plain Kotlin in `android/liftkit` (`face` package: ledger,
+goals, steps state, `FaceLines`), JVM tested. `android/wear` stores them, asks Health Services for
+steps, and serves them to any watch face as the LIFT Today complication; `android/face` is a code-free
+Watch Face Format face that shows it, built in CI only and never released. `android/README.md`
+("LIFT Face") says how, `docs/DEVICE-TESTING.md` how to check it.
+
 ## Standalone food logging and export
 
 Everything below lives in `android/liftkit`, plain Kotlin with no Android

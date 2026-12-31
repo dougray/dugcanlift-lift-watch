@@ -14,9 +14,12 @@ What does need a device or emulator:
 
 ```bash
 # an emulator, if you don't have a watch paired
-~/Library/Android/sdk/emulator/emulator -avd Wear_Round &
+# (SDK: ~/Library/Android/sdk with Android Studio, /opt/homebrew/share/android-commandlinetools
+# with command-line tools; JDK 21: Android Studio's, or /opt/homebrew/opt/openjdk@21)
+$ANDROID_HOME/emulator/emulator -avd Wear_Round &
 cd android && JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
   ./gradlew :wear:installDebug
+# with a physical watch also paired, name the emulator on every adb call: adb -s emulator-5554 ...
 ```
 
 - **Log a food with the phone disconnected**, or with no phone ever paired.
@@ -31,6 +34,55 @@ cd android && JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/
   were on screen when the export opened, and asks first. Anything logged while
   the export was open must survive.
 - **Rotary input** on the amount screen, in both grams and ounces.
+
+### The LIFT Face
+
+The face is `:face` (Watch Face Format version 1, no code), built in `ci.yml` and never
+released. It names the **release** package of the Wear app as its data source
+(`com.dugcanlift.liftwear`), not the `.debug` one, so test with the release id, signed
+locally with the Android debug keystore, on an API 34 emulator. Use `-s emulator-5554`
+(or whichever emulator it is) on every `adb` call so a paired watch is never the target.
+
+```bash
+cd android && ./gradlew :wear:assembleRelease :face:assembleDebug
+BT=/opt/homebrew/share/android-commandlinetools/build-tools/36.0.0   # your build-tools
+$BT/zipalign -f 4 wear/build/outputs/apk/release/wear-release-unsigned.apk /tmp/wear-aligned.apk
+$BT/apksigner sign --ks ~/.android/debug.keystore --ks-pass pass:android \
+  --out /tmp/wear-release-localsigned.apk /tmp/wear-aligned.apk
+adb -s emulator-5554 install -r /tmp/wear-release-localsigned.apk
+adb -s emulator-5554 install -r face/build/outputs/apk/debug/face-debug.apk
+```
+
+Then pick the face by hand: long-press the face, swipe to the end, **Add new**, scroll to
+**LIFT**, tap it. The documented `DEBUG_SURFACE ... set-watchface` broadcast does not work
+for this face on the API 34 image: the system's face catalog has no family for it until it
+has been added once from the picker ("Watch face family doesn't exist" in logcat).
+
+What to check, and what it looked like on `Wear_Round`:
+
+- **The three slots fill from LIFT with no picking**: the wide slot is the headline and
+  detail (`361 / 1,748 kcal`, `P 0/160  C 0/167  F 40/49`), the small slot is calories
+  until steps are allowed (then it is today's steps), the bezel arc is calories against the goal.
+- **No goals confirmed**: the arc is empty (no data), the text reads `0 kcal`, never a
+  made-up goal.
+- **A food logged, a goals save, a set and a rest** each update the face at once.
+- **A session starting** switches the face to the workout (`Freestyle · set 2`,
+  `135 x 5 rest 01:24`) with nothing to tap; the rest counts down without redraws and
+  stops saying "rest" at zero.
+- **Tapping the wide slot** opens Log food (day) or the workout (while one runs).
+- **Ambient** hides the arc and the battery; time and the slots stay in text on the
+  background.
+- **Over goal** (`1,805 / 1,748 kcal`): the arc fills and stops, in the same rust as the
+  rest of the arc. Version 1 cannot tint it from the data (the value is clamped to the
+  goal), so there is no red; the text carries it.
+- **Steps**: revoke the permission (`adb -s emulator-5554 shell pm revoke com.dugcanlift.liftwear
+  android.permission.ACTIVITY_RECOGNITION`) and the small slot reads `allow`, never `0`; tap
+  **Allow steps** at the foot of the Goals screen and accept; then
+  `adb -s emulator-5554 shell am broadcast -a whs.USE_SYNTHETIC_PROVIDERS com.google.android.wearable.healthservices`
+  and `... -a whs.synthetic.user.START_WALKING ...` deliver a count within about 90 seconds
+  (`STOP_WALKING` and `whs.USE_SENSOR_PROVIDERS` put it back).
+- **XML errors**: `adb -s emulator-5554 logcat -d | grep DWF:` shows the face's own parse
+  warnings (a bad time format was caught this way).
 
 ### The phone link (LIFT Link)
 

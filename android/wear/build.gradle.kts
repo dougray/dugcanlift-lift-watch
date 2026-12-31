@@ -80,6 +80,13 @@ tasks.withType<Test>().configureEach {
     // asserts about what ships. Declaring it an input means a manifest-only edit reruns the tests
     // instead of being reported as up to date -- the same arrangement LIFT Android uses.
     inputs.file("src/main/AndroidManifest.xml").withPathSensitivity(PathSensitivity.RELATIVE)
+    // FaceResourceTest reads the code-free :face module's manifest, watch face and build file as
+    // files, so editing any of them reruns it.
+    systemProperty("faceDir", rootProject.projectDir.resolve("face").absolutePath)
+    inputs.dir(rootProject.projectDir.resolve("face/src")).withPathSensitivity(PathSensitivity.RELATIVE).optional()
+    inputs.file(rootProject.projectDir.resolve("face/build.gradle.kts")).withPathSensitivity(PathSensitivity.RELATIVE).optional()
+    inputs.files(rootProject.projectDir.resolve("../.github/workflows/ci.yml"), rootProject.projectDir.resolve("../.github/workflows/release.yml"))
+        .withPathSensitivity(PathSensitivity.NONE).optional()
 }
 // PermissionsPinTest pins the release APK's permissions to the privacy page. It reads the release
 // variant's MERGED manifest -- this app's own plus every library's (Health Services, Compose for
@@ -107,6 +114,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.wear.input)
     implementation(libs.androidx.health.services.client)
+    implementation(libs.androidx.watchface.complications.data.source)
     implementation(libs.wear.compose.material)
     implementation(libs.wear.compose.foundation)
     implementation(libs.wear.compose.navigation)

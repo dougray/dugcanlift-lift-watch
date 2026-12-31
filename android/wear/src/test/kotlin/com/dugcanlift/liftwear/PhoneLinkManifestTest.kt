@@ -112,4 +112,56 @@ class PhoneLinkManifestTest {
     private companion object {
         const val ANDROID = "http://schemas.android.com/apk/res/android"
     }
+
+    // ---- the LIFT Today complication data source --------------------------------------------------
+
+    private val service: Element by lazy {
+        val nodes = manifest.getElementsByTagName("service")
+        (0 until nodes.length).map { nodes.item(it) as Element }
+            .single { it.getAttributeNS(ANDROID, "name") == ".LiftTodayComplicationService" }
+    }
+
+    private fun serviceMeta(name: String): String? {
+        val nodes = service.getElementsByTagName("meta-data")
+        return (0 until nodes.length).map { nodes.item(it) as Element }
+            .firstOrNull { it.getAttributeNS(ANDROID, "name") == name }?.getAttributeNS(ANDROID, "value")
+    }
+
+    @Test fun `the data source is exported only behind the system's bind permission`() {
+        assertEquals("true", service.getAttributeNS(ANDROID, "exported"))
+        assertEquals("com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER", service.getAttributeNS(ANDROID, "permission"))
+        val actions = service.getElementsByTagName("action")
+        assertEquals(listOf("android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST"),
+            (0 until actions.length).map { (actions.item(it) as Element).getAttributeNS(ANDROID, "name") })
+    }
+
+    @Test fun `it supports exactly long text, short text and ranged value`() {
+        assertEquals("LONG_TEXT,SHORT_TEXT,RANGED_VALUE", serviceMeta("android.support.wearable.complications.SUPPORTED_TYPES"))
+    }
+
+    @Test fun `it is push-only, never polled`() {
+        assertEquals("0", serviceMeta("android.support.wearable.complications.UPDATE_PERIOD_SECONDS"))
+    }
+
+    // ---- today's steps, for the face ---------------------------------------------------------------
+
+    @Test fun `steps need only ACTIVITY_RECOGNITION, with still no location and no internet`() {
+        assertTrue(permissions.containsKey("android.permission.ACTIVITY_RECOGNITION"))
+        assertFalse(permissions.containsKey("android.permission.ACCESS_FINE_LOCATION"))
+        assertFalse(permissions.containsKey("android.permission.ACCESS_COARSE_LOCATION"))
+        assertFalse(permissions.containsKey("android.permission.INTERNET"))
+        // Asked from the Goals screen with a button, never at install: no usesPermissionFlags, no sdk cap.
+        assertEquals("", permissions.getValue("android.permission.ACTIVITY_RECOGNITION").getAttributeNS(ANDROID, "maxSdkVersion"))
+    }
+
+    @Test fun `the steps listener service is bound only by Health Services`() {
+        val nodes = manifest.getElementsByTagName("service")
+        val listener = (0 until nodes.length).map { nodes.item(it) as Element }
+            .single { it.getAttributeNS(ANDROID, "name") == ".StepsListenerService" }
+        assertEquals("true", listener.getAttributeNS(ANDROID, "exported"))
+        assertEquals(
+            "com.google.android.wearable.healthservices.permission.PASSIVE_DATA_BINDING",
+            listener.getAttributeNS(ANDROID, "permission"),
+        )
+    }
 }

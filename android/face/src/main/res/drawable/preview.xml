@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The picker's thumbnail: the face's colors and its three complication areas, drawn as shapes.
+     Replace with a screenshot of the running face if a nicer picture is wanted. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="#FF1C1B19" />
+        </shape>
+    </item>
+    <item android:top="52dp" android:bottom="52dp" android:left="48dp" android:right="48dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#FF242220" />
+            <corners android:radius="14dp" />
+        </shape>
+    </item>
+    <item android:top="20dp" android:bottom="150dp" android:left="70dp" android:right="70dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#FFEDE7DD" />
+            <corners android:radius="6dp" />
+        </shape>
+    </item>
+    <item android:top="150dp" android:bottom="40dp" android:left="30dp" android:right="30dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#FFC1442C" />
+            <corners android:radius="12dp" />
+        </shape>
+    </item>
+</layer-list>

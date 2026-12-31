@@ -40,7 +40,7 @@ fun defaultMeal(hour: Int): FoodLogMeal = when {
     else -> FoodLogMeal.SNACK
 }
 
-@Composable fun MealScreen(draft: Draft, log: StandaloneFoodLog, onDone: () -> Unit) {
+@Composable fun MealScreen(draft: Draft, onLog: (LoggedFood) -> Unit, onDone: () -> Unit) {
     val food = draft.food ?: return
     val suggested = remember { defaultMeal(LocalTime.now().hour) }
     val list = rememberScalingLazyListState()
@@ -62,7 +62,7 @@ fun defaultMeal(hour: Int): FoodLogMeal = when {
             items(FoodLogMeal.values().toList()) { meal ->
                 Chip(onClick = {
                     if (logged) return@Chip
-                    log.append(LoggedFood(food, draft.grams, meal, System.currentTimeMillis() / 1000))
+                    onLog(LoggedFood(food, draft.grams, meal, System.currentTimeMillis() / 1000))
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     logged = true
                 }, label = { Text(mealName(res, meal)) },

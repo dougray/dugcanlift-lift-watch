@@ -533,4 +533,33 @@ class SessionControllerTest {
         assertEquals(false, controller().startPlanned())
         assertNotNull(controller().todaysPlan())
     }
+
+    // ---- the face is told when the session changes ----------------------------------------------------
+
+    @Test fun `logging a set, resting and finishing each tell the refresher`() {
+        pushPlan(PlanExercise("Bench Press", sets = List(4) { PrescribedSet(reps = 6) }))
+        var told = 0
+        val c = SessionController(store, link, null, { nowMillis }, { "id-${ids++}" }, onChanged = { told++ })
+        c.startPlanned()
+        val afterStart = told
+        assertTrue("starting tells it", afterStart > 0)
+        c.logSet(c.guidedExerciseId()!!, 0.0, 6, null, null)
+        assertTrue("a logged set tells it", told > afterStart)
+        val afterSet = told
+        c.skipRest()
+        assertTrue("ending a rest tells it", told > afterSet)
+        val beforeFinish = told
+        c.finish()
+        assertTrue("finishing tells it", told > beforeFinish)
+        assertNull(store.session)
+    }
+
+    @Test fun `changing the weight unit tells the refresher, because the face prints weights in it`() {
+        var told = 0
+        val c = SessionController(store, link, null, { nowMillis }, { "id-${ids++}" }, onChanged = { told++ })
+        val other = if (c.unit.value == WeightUnit.KILOGRAMS) WeightUnit.POUNDS else WeightUnit.KILOGRAMS
+        c.setUnit(other)
+        assertEquals(1, told)
+        assertEquals(other, store.unit)
+    }
 }
