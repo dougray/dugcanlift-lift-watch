@@ -54,4 +54,15 @@ class FaceStoresTest {
         PrefsLogStorage(ctx).write("log".toByteArray())
         assertNull(PrefsLedgerStorage(ctx).read())
     }
+
+    @Test fun `a ledger value that is not base64 reads as no day and is quarantined on the next record`() {
+        val prefs = ctx.getSharedPreferences("liftwear_face", Context.MODE_PRIVATE)
+        prefs.edit().putString("day_ledger", "!!not base64!!").commit()
+        val ledger = DayLedger(PrefsLedgerStorage(ctx)) { zone }
+        assertEquals(DayTotals.EMPTY, ledger.totals("2026-12-29"))
+        val secs = ZonedDateTime.parse("2026-12-29T12:00:00-06:00").toEpochSecond()
+        ledger.record(LoggedFood(rice, 200.0, FoodLogMeal.LUNCH, secs))
+        assertEquals(260.0, DayLedger(PrefsLedgerStorage(ctx)) { zone }.totals("2026-12-29").kcal, 1e-9)
+        assertNotNull(prefs.getString("day_ledger.corrupt", null))
+    }
 }

@@ -13,7 +13,14 @@ private const val FACE_PREFS = "liftwear_face"
 /** SharedPreferences bytes for the day ledger. The first quarantined blob wins, as with [PrefsLogStorage]. */
 class PrefsLedgerStorage(context: Context) : LedgerStorage {
     private val prefs = context.applicationContext.getSharedPreferences(FACE_PREFS, Context.MODE_PRIVATE)
-    override fun read(): ByteArray? = prefs.getString(KEY, null)?.let { Base64.decode(it, Base64.NO_WRAP) }
+    /**
+     * A stored value that is not valid base64 (a damaged preferences file) comes back as its own raw
+     * bytes: they are not a ledger, so [DayLedger] reads no day from them and parks them on the next
+     * record, instead of a complication request dying on the exception.
+     */
+    override fun read(): ByteArray? = prefs.getString(KEY, null)?.let {
+        try { Base64.decode(it, Base64.NO_WRAP) } catch (e: IllegalArgumentException) { it.toByteArray() }
+    }
     override fun write(bytes: ByteArray) { prefs.edit().putString(KEY, Base64.encodeToString(bytes, Base64.NO_WRAP)).commit() }
     override fun quarantine(bytes: ByteArray) {
         if (prefs.contains(CORRUPT_KEY)) return
